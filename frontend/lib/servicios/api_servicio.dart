@@ -99,6 +99,15 @@ class ApiServicio {
     return lista.map((json) => Plaza.desdeJson(json)).toList();
   }
 
+  // RF-15. estado: DISPONIBLE o FUERA_DE_SERVICIO. Con contratos activos no se
+  // puede sacar de servicio: el backend responde 409 con el motivo.
+  Future<Plaza> cambiarEstadoPlaza(int plazaId, String estado) async {
+    final datos = await _patch('/api/plazas/$plazaId/estado', {
+      'estado': estado,
+    });
+    return Plaza.desdeJson(datos);
+  }
+
   // ---- Peticiones genéricas ----
 
   Future<dynamic> _get(String ruta) => _enviar('GET', ruta);
@@ -114,14 +123,13 @@ class ApiServicio {
     cierraSesionSi401: cierraSesionSi401,
   );
 
-  // put, patch y delete aún no los usa ninguna pantalla: los usarán las de las
-  // tareas siguientes. Cuando se usen, sobra su «ignore».
+  // put y delete aún no los usa ninguna pantalla: los usarán las de las tareas
+  // siguientes. Cuando se usen, sobra su «ignore».
 
   // ignore: unused_element
   Future<dynamic> _put(String ruta, Object? cuerpo) =>
       _enviar('PUT', ruta, cuerpo: cuerpo);
 
-  // ignore: unused_element
   Future<dynamic> _patch(String ruta, [Object? cuerpo]) =>
       _enviar('PATCH', ruta, cuerpo: cuerpo);
 

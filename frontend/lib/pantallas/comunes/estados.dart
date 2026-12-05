@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+
+// Colores y textos de los estados que llegan de la API como enumerados
+
+// Situación de una plaza (RF-16)
+Color colorSituacion(String situacion) {
+  return switch (situacion) {
+    'LIBRE' => Colors.green.shade700,
+    'PARCIAL' => Colors.amber.shade800,
+    'COMPLETA' => Colors.red.shade700,
+    _ => Colors.grey.shade600,
+  };
+}
+
+String textoSituacion(String situacion) {
+  return switch (situacion) {
+    'LIBRE' => 'Libre',
+    'PARCIAL' => 'Parcial',
+    'COMPLETA' => 'Completa',
+    'FUERA_DE_SERVICIO' => 'Fuera de servicio',
+    _ => situacion,
+  };
+}
+
+// Etiqueta de color con el texto de un estado
+class EtiquetaEstado extends StatelessWidget {
+  final String texto;
+  final Color color;
+
+  const EtiquetaEstado({super.key, required this.texto, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color),
+      ),
+      child: Text(
+        texto,
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
