@@ -53,6 +53,34 @@ String textoPeriodicidad(String periodicidad) {
   };
 }
 
+// Estado de un recibo
+Color colorEstadoRecibo(String estado) {
+  return switch (estado) {
+    'PAGADO' => Colors.green.shade700,
+    'PENDIENTE' => Colors.amber.shade800,
+    'IMPAGADO' => Colors.red.shade700,
+    _ => Colors.grey.shade600,
+  };
+}
+
+String textoEstadoRecibo(String estado) {
+  return switch (estado) {
+    'PAGADO' => 'Pagado',
+    'PENDIENTE' => 'Pendiente',
+    'IMPAGADO' => 'Impagado',
+    _ => estado,
+  };
+}
+
+// Forma de pago de un recibo (RF-32)
+String textoFormaPago(String formaPago) {
+  return switch (formaPago) {
+    'EFECTIVO' => 'Efectivo',
+    'TRANSFERENCIA_BIZUM' => 'Transferencia / Bizum',
+    _ => formaPago,
+  };
+}
+
 // Etiqueta de color con el texto de un estado
 class EtiquetaEstado extends StatelessWidget {
   final String texto;

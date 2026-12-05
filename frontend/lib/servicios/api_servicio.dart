@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../modelos/aparcamiento.dart';
 import '../modelos/contrato.dart';
 import '../modelos/plaza.dart';
+import '../modelos/recibo.dart';
 import '../modelos/usuario.dart';
 import '../modelos/vehiculo.dart';
 import 'api_excepcion.dart';
@@ -253,6 +254,60 @@ class ApiServicio {
     return Contrato.desdeJson(
       await _patch('/api/contratos/$contratoId/plaza', {'plazaId': plazaId}),
     );
+  }
+
+  // ---- Recibos (gestor) ----
+
+  // RF-34. estado: PENDIENTE, IMPAGADO o PAGADO; null para todos.
+  Future<List<Recibo>> obtenerRecibos({
+    required int aparcamientoId,
+    String? estado,
+  }) async {
+    final parametros = {
+      'aparcamientoId': '$aparcamientoId',
+      // «?» delante del valor: la clave solo se añade si estado no es null
+      'estado': ?estado,
+    };
+
+    final List<dynamic> lista = await _get(
+      '/api/recibos?${Uri(queryParameters: parametros).query}',
+    );
+    return lista.map((json) => Recibo.desdeJson(json)).toList();
+  }
+
+  // RF-32. formaPago: EFECTIVO o TRANSFERENCIA_BIZUM. 409 si ya está pagado.
+  Future<Recibo> pagarRecibo(
+    int reciboId, {
+    required DateTime fechaPago,
+    required String formaPago,
+  }) async {
+    return Recibo.desdeJson(
+      await _patch('/api/recibos/$reciboId/pagar', {
+        'fechaPago': fechaParaApi(fechaPago),
+        'formaPago': formaPago,
+      }),
+    );
+  }
+
+  // RF-35. Ojo: el backend suma TODOS los aparcamientos del gestor, no
+  // admite filtrar por uno
+  Future<Ingresos> obtenerIngresos({
+    required DateTime desde,
+    required DateTime hasta,
+  }) async {
+    final consulta = Uri(
+      queryParameters: {
+        'desde': fechaParaApi(desde),
+        'hasta': fechaParaApi(hasta),
+      },
+    ).query;
+    return Ingresos.desdeJson(await _get('/api/recibos/ingresos?$consulta'));
+  }
+
+  // RF-28 y RF-33 a mano: marca los impagados y genera los recibos que falten.
+  // También en TODOS los aparcamientos del gestor.
+  Future<Generacion> generarRecibos() async {
+    return Generacion.desdeJson(await _post('/api/recibos/generar', null));
   }
 
   // ---- Peticiones genéricas ----

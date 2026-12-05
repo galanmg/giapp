@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../modelos/aparcamiento.dart';
 import '../servicios/api_servicio.dart';
 import 'comunes/navegacion_adaptable.dart';
-import 'comunes/seccion_provisional.dart';
 import 'comunes/sesion.dart';
 import 'comunes/vista_error.dart';
 import 'pantalla_clientes.dart';
 import 'pantalla_contratos.dart';
 import 'pantalla_plazas.dart';
+import 'pantalla_recibos.dart';
 
 // Inicio del gestor. Primero carga sus aparcamientos: todas las secciones
 // trabajan sobre el que esté elegido (api.aparcamientoActual).
@@ -96,10 +96,7 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
             Seccion(
               icono: Icons.receipt_long,
               etiqueta: 'Recibos',
-              construir: () => const SeccionProvisional(
-                titulo: 'Recibos',
-                icono: Icons.receipt_long,
-              ),
+              construir: () => const PantallaRecibos(),
             ),
           ],
         );
