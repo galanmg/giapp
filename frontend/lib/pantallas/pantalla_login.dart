@@ -65,9 +65,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
       _error = null;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Cuenta creada. Ya puedes entrar.')),
-    );
+    mostrarAviso(context, 'Cuenta creada. Ya puedes entrar.');
   }
 
   @override

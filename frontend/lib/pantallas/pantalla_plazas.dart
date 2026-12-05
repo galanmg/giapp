@@ -55,14 +55,11 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
     if (cambiada == null || !mounted) return;
 
     _recargar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          cambiada.disponible
-              ? 'La plaza ${cambiada.numero} vuelve a estar disponible'
-              : 'La plaza ${cambiada.numero} está fuera de servicio',
-        ),
-      ),
+    mostrarAviso(
+      context,
+      cambiada.disponible
+          ? 'La plaza ${cambiada.numero} vuelve a estar disponible'
+          : 'La plaza ${cambiada.numero} está fuera de servicio',
     );
   }
 
