@@ -6,6 +6,7 @@ import 'comunes/navegacion_adaptable.dart';
 import 'comunes/seccion_provisional.dart';
 import 'comunes/sesion.dart';
 import 'comunes/vista_error.dart';
+import 'pantalla_clientes.dart';
 import 'pantalla_plazas.dart';
 
 // Inicio del gestor. Primero carga sus aparcamientos: todas las secciones
@@ -84,10 +85,7 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
             Seccion(
               icono: Icons.people,
               etiqueta: 'Clientes',
-              construir: () => const SeccionProvisional(
-                titulo: 'Clientes',
-                icono: Icons.people,
-              ),
+              construir: () => const PantallaClientes(),
             ),
             Seccion(
               icono: Icons.description,

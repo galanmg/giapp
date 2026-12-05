@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 
 import '../modelos/aparcamiento.dart';
 import '../modelos/plaza.dart';
+import '../modelos/usuario.dart';
+import '../modelos/vehiculo.dart';
 import 'api_excepcion.dart';
 
 class ApiServicio {
@@ -108,6 +110,102 @@ class ApiServicio {
     return Plaza.desdeJson(datos);
   }
 
+  // ---- Clientes de un aparcamiento (gestor) ----
+
+  // RF-06: los clientes activos del aparcamiento; texto filtra por nombre,
+  // apellidos o email
+  Future<List<Usuario>> obtenerClientes({
+    required int aparcamientoId,
+    String texto = '',
+  }) async {
+    final parametros = {
+      'aparcamientoId': '$aparcamientoId',
+      if (texto.trim().isNotEmpty) 'texto': texto.trim(),
+    };
+
+    final List<dynamic> lista = await _get(
+      '/api/clientes?${Uri(queryParameters: parametros).query}',
+    );
+    return lista.map((json) => Usuario.desdeJson(json)).toList();
+  }
+
+  // RF-55: cualquier cliente registrado, solo por su email exacto. 404 si no hay.
+  Future<Usuario> buscarClientePorEmail(String email) async {
+    final consulta = Uri(queryParameters: {'email': email.trim()}).query;
+    return Usuario.desdeJson(await _get('/api/clientes/buscar?$consulta'));
+  }
+
+  // RF-01: crea la cuenta y la vincula al aparcamiento. 409 si el email existe.
+  Future<Usuario> altaCliente({
+    required String nombre,
+    required String apellidos,
+    required String email,
+    required String password,
+    String? telefono,
+    required int aparcamientoId,
+  }) async {
+    final datos = await _post('/api/clientes', {
+      'nombre': nombre,
+      'apellidos': apellidos,
+      'email': email,
+      'password': password,
+      'telefono': telefono,
+      'aparcamientoId': aparcamientoId,
+    });
+    return Usuario.desdeJson(datos);
+  }
+
+  // RF-55. 409 si ya está dado de alta en ese aparcamiento.
+  Future<void> vincularCliente({
+    required int aparcamientoId,
+    required int clienteId,
+  }) async {
+    await _post('/api/aparcamientos/$aparcamientoId/clientes', {
+      'clienteId': clienteId,
+    });
+  }
+
+  // RF-06. 409 si tiene contratos activos en ese aparcamiento.
+  Future<void> darDeBajaCliente({
+    required int aparcamientoId,
+    required int clienteId,
+  }) async {
+    await _patch('/api/aparcamientos/$aparcamientoId/clientes/$clienteId/baja');
+  }
+
+  // ---- Vehículos de un cliente (gestor, RF-07 y RF-08) ----
+
+  Future<List<Vehiculo>> obtenerVehiculosDeCliente(int clienteId) async {
+    final List<dynamic> lista = await _get(
+      '/api/clientes/$clienteId/vehiculos',
+    );
+    return lista.map((json) => Vehiculo.desdeJson(json)).toList();
+  }
+
+  Future<Vehiculo> crearVehiculoDeCliente(
+    int clienteId,
+    DatosVehiculo datos,
+  ) async {
+    return Vehiculo.desdeJson(
+      await _post('/api/clientes/$clienteId/vehiculos', datos.aJson()),
+    );
+  }
+
+  // 409 si se cambia el tipo de un vehículo con contrato activo
+  Future<Vehiculo> actualizarVehiculo(
+    int vehiculoId,
+    DatosVehiculo datos,
+  ) async {
+    return Vehiculo.desdeJson(
+      await _put('/api/vehiculos/$vehiculoId', datos.aJson()),
+    );
+  }
+
+  // 409 si tiene un contrato activo
+  Future<void> eliminarVehiculo(int vehiculoId) async {
+    await _delete('/api/vehiculos/$vehiculoId');
+  }
+
   // ---- Peticiones genéricas ----
 
   Future<dynamic> _get(String ruta) => _enviar('GET', ruta);
@@ -123,17 +221,12 @@ class ApiServicio {
     cierraSesionSi401: cierraSesionSi401,
   );
 
-  // put y delete aún no los usa ninguna pantalla: los usarán las de las tareas
-  // siguientes. Cuando se usen, sobra su «ignore».
-
-  // ignore: unused_element
   Future<dynamic> _put(String ruta, Object? cuerpo) =>
       _enviar('PUT', ruta, cuerpo: cuerpo);
 
   Future<dynamic> _patch(String ruta, [Object? cuerpo]) =>
       _enviar('PATCH', ruta, cuerpo: cuerpo);
 
-  // ignore: unused_element
   Future<dynamic> _delete(String ruta) => _enviar('DELETE', ruta);
 
   // Devuelve el JSON ya decodificado (null si la respuesta no trae cuerpo, como
