@@ -5,6 +5,7 @@ import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
 import 'comunes/estados.dart';
 import 'comunes/mensajes.dart';
+import 'comunes/tarjeta_recibo.dart';
 import 'comunes/vista_error.dart';
 
 // Sección Recibos del inicio del gestor: los recibos del aparcamiento elegido
@@ -311,64 +312,15 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
         }
 
         return Column(
-          children: [for (final recibo in recibos) _tarjetaRecibo(recibo)],
-        );
-      },
-    );
-  }
-
-  Widget _tarjetaRecibo(Recibo recibo) {
-    final gris = TextStyle(color: Theme.of(context).colorScheme.outline);
-    final fechaPago = recibo.fechaPago;
-    final formaPago = recibo.formaPago;
-
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${recibo.titular} · plaza ${recibo.plaza}',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                EtiquetaEstado(
-                  texto: textoEstadoRecibo(recibo.estado),
-                  color: colorEstadoRecibo(recibo.estado),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${formatearFecha(recibo.periodoInicio)} – '
-              '${formatearFecha(recibo.periodoFin)} · ${recibo.numeroMeses} '
-              '${recibo.numeroMeses == 1 ? 'mes' : 'meses'} · '
-              '${formatearImporte(recibo.importeTotal)}',
-            ),
-            Text(
-              fechaPago != null && formaPago != null
-                  ? 'Pagado el ${formatearFecha(fechaPago)} · '
-                        '${textoFormaPago(formaPago)}'
-                  : 'Vence el ${formatearFecha(recibo.fechaVencimiento)}',
-              style: gris,
-            ),
-            if (recibo.sePuedePagar)
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonalIcon(
-                  onPressed: () => _registrarPago(recibo),
-                  icon: const Icon(Icons.payments_outlined),
-                  label: const Text('Registrar pago'),
-                ),
+            for (final recibo in recibos)
+              TarjetaRecibo(
+                recibo: recibo,
+                alPagar: () => _registrarPago(recibo),
               ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

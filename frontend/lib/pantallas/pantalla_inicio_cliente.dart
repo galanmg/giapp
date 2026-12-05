@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../servicios/api_servicio.dart';
 import 'comunes/navegacion_adaptable.dart';
-import 'comunes/seccion_provisional.dart';
 import 'comunes/sesion.dart';
+import 'pantalla_mis_contratos.dart';
+import 'pantalla_mis_recibos.dart';
+import 'pantalla_mis_vehiculos.dart';
+import 'pantalla_perfil.dart';
 
 // Inicio del cliente: sus contratos, recibos y vehículos, y su perfil
 class PantallaInicioCliente extends StatefulWidget {
@@ -29,32 +32,25 @@ class _PantallaInicioClienteState extends State<PantallaInicioCliente> {
         Seccion(
           icono: Icons.description,
           etiqueta: 'Mis contratos',
-          construir: () => const SeccionProvisional(
-            titulo: 'Mis contratos',
-            icono: Icons.description,
-          ),
+          construir: () => const PantallaMisContratos(),
         ),
         Seccion(
           icono: Icons.receipt_long,
           etiqueta: 'Mis recibos',
-          construir: () => const SeccionProvisional(
-            titulo: 'Mis recibos',
-            icono: Icons.receipt_long,
-          ),
+          construir: () => const PantallaMisRecibos(),
         ),
         Seccion(
           icono: Icons.directions_car,
           etiqueta: 'Mis vehículos',
-          construir: () => const SeccionProvisional(
-            titulo: 'Mis vehículos',
-            icono: Icons.directions_car,
-          ),
+          construir: () => const PantallaMisVehiculos(),
         ),
         Seccion(
           icono: Icons.person,
           etiqueta: 'Perfil',
+          // Al cambiar el nombre, se vuelve a pintar la barra superior con
+          // el nuevo (api.nombre ya está actualizado)
           construir: () =>
-              const SeccionProvisional(titulo: 'Perfil', icono: Icons.person),
+              PantallaPerfil(alCambiarNombre: () => setState(() {})),
         ),
       ],
     );

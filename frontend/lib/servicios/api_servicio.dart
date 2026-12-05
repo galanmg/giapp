@@ -310,6 +310,81 @@ class ApiServicio {
     return Generacion.desdeJson(await _post('/api/recibos/generar', null));
   }
 
+  // ---- Usuario autenticado: su perfil y lo suyo ----
+
+  // RF-27
+  Future<List<Contrato>> obtenerMisContratos() async {
+    final List<dynamic> lista = await _get('/api/perfil/contratos');
+    return lista.map((json) => Contrato.desdeJson(json)).toList();
+  }
+
+  // RF-36
+  Future<List<Recibo>> obtenerMisRecibos() async {
+    final List<dynamic> lista = await _get('/api/perfil/recibos');
+    return lista.map((json) => Recibo.desdeJson(json)).toList();
+  }
+
+  // RF-09. Crear, modificar y borrar solo lo puede el rol CLIENTE.
+  Future<List<Vehiculo>> obtenerMisVehiculos() async {
+    final List<dynamic> lista = await _get('/api/perfil/vehiculos');
+    return lista.map((json) => Vehiculo.desdeJson(json)).toList();
+  }
+
+  Future<Vehiculo> crearMiVehiculo(DatosVehiculo datos) async {
+    return Vehiculo.desdeJson(
+      await _post('/api/perfil/vehiculos', datos.aJson()),
+    );
+  }
+
+  Future<Vehiculo> actualizarMiVehiculo(
+    int vehiculoId,
+    DatosVehiculo datos,
+  ) async {
+    return Vehiculo.desdeJson(
+      await _put('/api/perfil/vehiculos/$vehiculoId', datos.aJson()),
+    );
+  }
+
+  // 409 si tiene un contrato activo
+  Future<void> eliminarMiVehiculo(int vehiculoId) async {
+    await _delete('/api/perfil/vehiculos/$vehiculoId');
+  }
+
+  // RF-04
+  Future<Usuario> obtenerPerfil() async {
+    return Usuario.desdeJson(await _get('/api/perfil'));
+  }
+
+  // El email y el rol no se cambian desde el perfil. Actualiza también el
+  // nombre guardado en la sesión, que es el que muestran las barras superiores.
+  Future<Usuario> actualizarPerfil({
+    required String nombre,
+    required String apellidos,
+    String? telefono,
+  }) async {
+    final usuario = Usuario.desdeJson(
+      await _put('/api/perfil', {
+        'nombre': nombre,
+        'apellidos': apellidos,
+        'telefono': telefono,
+      }),
+    );
+
+    _nombre = usuario.nombre;
+    return usuario;
+  }
+
+  // 400 «La contraseña actual no es correcta» si no coincide
+  Future<void> cambiarContrasena({
+    required String actual,
+    required String nueva,
+  }) async {
+    await _put('/api/perfil/contrasena', {
+      'contrasenaActual': actual,
+      'contrasenaNueva': nueva,
+    });
+  }
+
   // ---- Peticiones genéricas ----
 
   Future<dynamic> _get(String ruta) => _enviar('GET', ruta);
