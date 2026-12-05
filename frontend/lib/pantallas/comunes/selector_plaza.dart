@@ -43,11 +43,19 @@ class SelectorPlaza extends StatelessWidget {
                   color: colorSituacion(plaza.situacion),
                 ),
                 const SizedBox(width: 8),
+                // Coche o moto: si la plaza no admite coches, que se vea antes
+                // de elegirla y no solo por el error del backend
+                Icon(
+                  plaza.admiteCoche ? Icons.directions_car : Icons.two_wheeler,
+                  size: 18,
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     '${plaza.numero} · ${plaza.planta} · '
                     '${textoSituacion(plaza.situacion)} '
-                    '(${plaza.mediasOcupadas}/${plaza.capacidad})',
+                    '(${plaza.mediasOcupadas}/${plaza.capacidad})'
+                    '${plaza.admiteCoche ? '' : ' · solo motos'}',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
