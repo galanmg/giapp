@@ -7,6 +7,7 @@ import 'comunes/seccion_provisional.dart';
 import 'comunes/sesion.dart';
 import 'comunes/vista_error.dart';
 import 'pantalla_clientes.dart';
+import 'pantalla_contratos.dart';
 import 'pantalla_plazas.dart';
 
 // Inicio del gestor. Primero carga sus aparcamientos: todas las secciones
@@ -90,10 +91,7 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
             Seccion(
               icono: Icons.description,
               etiqueta: 'Contratos',
-              construir: () => const SeccionProvisional(
-                titulo: 'Contratos',
-                icono: Icons.description,
-              ),
+              construir: () => const PantallaContratos(),
             ),
             Seccion(
               icono: Icons.receipt_long,

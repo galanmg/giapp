@@ -17,6 +17,11 @@ String formatearFecha(DateTime fecha) => _fecha.format(fecha);
 // 45,00 €
 String formatearImporte(num importe) => _euros.format(importe);
 
+// Y las recibe igual: solo la fecha, sin hora
+final DateFormat _fechaApi = DateFormat('yyyy-MM-dd');
+
+String fechaParaApi(DateTime fecha) => _fechaApi.format(fecha);
+
 // La API manda las fechas como texto ISO: "2026-03-01"
 DateTime leerFecha(String texto) => DateTime.parse(texto);
 

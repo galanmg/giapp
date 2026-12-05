@@ -59,6 +59,9 @@ class CampoTexto extends StatelessWidget {
   final bool oculto;
   final FormFieldValidator<String>? validar;
   final String? errorServidor;
+
+  // Texto de ayuda bajo el campo
+  final String? ayuda;
   final VoidCallback? alCambiar;
   final VoidCallback? alEnviar;
 
@@ -71,6 +74,7 @@ class CampoTexto extends StatelessWidget {
     this.oculto = false,
     this.validar,
     this.errorServidor,
+    this.ayuda,
     this.alCambiar,
     this.alEnviar,
   });
@@ -83,6 +87,8 @@ class CampoTexto extends StatelessWidget {
         controller: controlador,
         decoration: InputDecoration(
           labelText: etiqueta,
+          helperText: ayuda,
+          helperMaxLines: 2,
           border: const OutlineInputBorder(),
           // Sin el contador «0/100» debajo del campo
           counterText: '',

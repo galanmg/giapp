@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'pantallas/pantalla_login.dart';
 import 'servicios/api_servicio.dart';
@@ -32,6 +33,10 @@ class AplicacionGiapp extends StatelessWidget {
       title: 'GIAPP',
       debugShowCheckedModeBanner: false,
       navigatorKey: navegador,
+      // Calendarios, botones estándar y tooltips de Material en español
+      locale: const Locale('es', 'ES'),
+      supportedLocales: const [Locale('es', 'ES')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),

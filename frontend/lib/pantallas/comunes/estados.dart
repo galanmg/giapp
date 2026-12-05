@@ -22,6 +22,37 @@ String textoSituacion(String situacion) {
   };
 }
 
+// Estado de un contrato
+Color colorEstadoContrato(String estado) {
+  return switch (estado) {
+    'ACTIVO' => Colors.green.shade700,
+    'RESCINDIDO' => Colors.red.shade700,
+    _ => Colors.grey.shade600,
+  };
+}
+
+String textoEstadoContrato(String estado) {
+  return switch (estado) {
+    'ACTIVO' => 'Activo',
+    'FINALIZADO' => 'Finalizado',
+    'RESCINDIDO' => 'Rescindido',
+    _ => estado,
+  };
+}
+
+// Periodicidad de pago de un contrato
+const periodicidades = ['MENSUAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL'];
+
+String textoPeriodicidad(String periodicidad) {
+  return switch (periodicidad) {
+    'MENSUAL' => 'Mensual',
+    'TRIMESTRAL' => 'Trimestral',
+    'SEMESTRAL' => 'Semestral',
+    'ANUAL' => 'Anual',
+    _ => periodicidad,
+  };
+}
+
 // Etiqueta de color con el texto de un estado
 class EtiquetaEstado extends StatelessWidget {
   final String texto;

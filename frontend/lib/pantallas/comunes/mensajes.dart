@@ -26,6 +26,32 @@ void mostrarAviso(BuildContext context, String texto) {
   _mostrar(context, SnackBar(content: Text(texto)));
 }
 
+// Error en un diálogo que hay que cerrar: para los mensajes que tienen que
+// leerse enteros, como el 409 de capacidad de una plaza al crear un contrato
+Future<void> mostrarErrorEnDialogo(
+  BuildContext context,
+  Object error, {
+  required String titulo,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (contexto) => AlertDialog(
+      icon: Icon(
+        Icons.error_outline,
+        color: Theme.of(contexto).colorScheme.error,
+      ),
+      title: Text(titulo),
+      content: Text(mensajeDeError(error)),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(contexto).pop(),
+          child: const Text('Entendido'),
+        ),
+      ],
+    ),
+  );
+}
+
 // SnackBar rojo con el mensaje del error. Para errores de una acción
 // (guardar, borrar...) que no impiden seguir usando la pantalla.
 void mostrarError(BuildContext context, Object error) {

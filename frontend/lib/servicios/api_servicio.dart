@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../modelos/aparcamiento.dart';
+import '../modelos/contrato.dart';
 import '../modelos/plaza.dart';
 import '../modelos/usuario.dart';
 import '../modelos/vehiculo.dart';
 import 'api_excepcion.dart';
+import 'formato.dart';
 
 class ApiServicio {
   static const String urlBase = 'http://localhost:8080';
@@ -204,6 +206,53 @@ class ApiServicio {
   // 409 si tiene un contrato activo
   Future<void> eliminarVehiculo(int vehiculoId) async {
     await _delete('/api/vehiculos/$vehiculoId');
+  }
+
+  // ---- Contratos (gestor) ----
+
+  // RF-26. estado: ACTIVO, FINALIZADO o RESCINDIDO; null para todos.
+  Future<List<Contrato>> obtenerContratos({
+    required int aparcamientoId,
+    String? estado,
+  }) async {
+    final parametros = {
+      'aparcamientoId': '$aparcamientoId',
+      // «?» delante del valor: la clave solo se añade si estado no es null
+      'estado': ?estado,
+    };
+
+    final List<dynamic> lista = await _get(
+      '/api/contratos?${Uri(queryParameters: parametros).query}',
+    );
+    return lista.map((json) => Contrato.desdeJson(json)).toList();
+  }
+
+  // RF-20 a RF-23. El backend comprueba la capacidad con Plaza.admite() (409
+  // si no cabe), aplica la tarifa vigente si no hay precio y la promoción si
+  // hay código (400 si no vale), y emite el primer recibo.
+  Future<Contrato> crearContrato(DatosContrato datos) async {
+    return Contrato.desdeJson(await _post('/api/contratos', datos.aJson()));
+  }
+
+  // RF-25. estado: FINALIZADO o RESCINDIDO.
+  Future<Contrato> finalizarContrato(
+    int contratoId, {
+    required DateTime fechaFin,
+    required String estado,
+  }) async {
+    return Contrato.desdeJson(
+      await _patch('/api/contratos/$contratoId/finalizar', {
+        'fechaFin': fechaParaApi(fechaFin),
+        'estado': estado,
+      }),
+    );
+  }
+
+  // RF-24. 409 si el vehículo no cabe en la plaza nueva.
+  Future<Contrato> cambiarPlazaContrato(int contratoId, int plazaId) async {
+    return Contrato.desdeJson(
+      await _patch('/api/contratos/$contratoId/plaza', {'plazaId': plazaId}),
+    );
   }
 
   // ---- Peticiones genéricas ----
