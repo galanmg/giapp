@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../servicios/api_excepcion.dart';
 import '../servicios/api_servicio.dart';
+import 'comunes/formularios.dart';
 import 'comunes/mensajes.dart';
 
 // Registro público de clientes (RF-54). Al terminar, vuelve al login
@@ -57,11 +58,7 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
         // Email repetido: el mensaje va bajo el email
         setState(() => _erroresServidor = {'email': e.mensaje});
       } else if (e.errores.isNotEmpty) {
-        setState(
-          () => _erroresServidor = {
-            for (final error in e.errores) error.campo: e.errorDe(error.campo)!,
-          },
-        );
+        setState(() => _erroresServidor = erroresPorCampo(e));
       } else {
         mostrarError(context, e);
       }
@@ -101,46 +98,52 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _campo(
-                    campo: 'nombre',
+                  CampoTexto(
                     controlador: _nombre,
                     etiqueta: 'Nombre',
                     longitudMaxima: 100,
                     validar: (texto) =>
-                        _obligatorio(texto, 'El nombre es obligatorio'),
+                        validarObligatorio(texto, 'El nombre es obligatorio'),
+                    errorServidor: _erroresServidor['nombre'],
+                    alCambiar: () => _olvidarErrorServidor('nombre'),
                   ),
-                  _campo(
-                    campo: 'apellidos',
+                  CampoTexto(
                     controlador: _apellidos,
                     etiqueta: 'Apellidos',
                     longitudMaxima: 100,
-                    validar: (texto) =>
-                        _obligatorio(texto, 'Los apellidos son obligatorios'),
+                    validar: (texto) => validarObligatorio(
+                      texto,
+                      'Los apellidos son obligatorios',
+                    ),
+                    errorServidor: _erroresServidor['apellidos'],
+                    alCambiar: () => _olvidarErrorServidor('apellidos'),
                   ),
-                  _campo(
-                    campo: 'email',
+                  CampoTexto(
                     controlador: _email,
                     etiqueta: 'Email',
                     longitudMaxima: 150,
                     teclado: TextInputType.emailAddress,
-                    validar: _validarEmail,
+                    validar: validarEmail,
+                    errorServidor: _erroresServidor['email'],
+                    alCambiar: () => _olvidarErrorServidor('email'),
                   ),
-                  _campo(
-                    campo: 'telefono',
+                  CampoTexto(
                     controlador: _telefono,
                     etiqueta: 'Teléfono (opcional)',
                     longitudMaxima: 20,
                     teclado: TextInputType.phone,
+                    errorServidor: _erroresServidor['telefono'],
+                    alCambiar: () => _olvidarErrorServidor('telefono'),
                   ),
-                  _campo(
-                    campo: 'password',
+                  CampoTexto(
                     controlador: _password,
                     etiqueta: 'Contraseña',
                     oculto: true,
-                    validar: _validarPassword,
+                    validar: validarPassword,
+                    errorServidor: _erroresServidor['password'],
+                    alCambiar: () => _olvidarErrorServidor('password'),
                   ),
-                  _campo(
-                    campo: 'repetirPassword',
+                  CampoTexto(
                     controlador: _repetirPassword,
                     etiqueta: 'Repetir contraseña',
                     oculto: true,
@@ -167,70 +170,5 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
         ),
       ),
     );
-  }
-
-  Widget _campo({
-    required String campo,
-    required TextEditingController controlador,
-    required String etiqueta,
-    int? longitudMaxima,
-    TextInputType? teclado,
-    bool oculto = false,
-    FormFieldValidator<String>? validar,
-    VoidCallback? alEnviar,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
-        controller: controlador,
-        decoration: InputDecoration(
-          labelText: etiqueta,
-          border: const OutlineInputBorder(),
-          // Sin el contador «0/100» debajo del campo
-          counterText: '',
-        ),
-        maxLength: longitudMaxima,
-        keyboardType: teclado,
-        obscureText: oculto,
-        validator: validar,
-        // El error del servidor manda sobre el del validador
-        forceErrorText: _erroresServidor[campo],
-        onChanged: (_) => _olvidarErrorServidor(campo),
-        onFieldSubmitted: alEnviar == null ? null : (_) => alEnviar(),
-      ),
-    );
-  }
-
-  // Mismas reglas que RegistroPeticion en el backend
-
-  String? _obligatorio(String? texto, String mensaje) {
-    return texto == null || texto.trim().isEmpty ? mensaje : null;
-  }
-
-  // Tan permisivo como el @Email del backend: algo a cada lado de una @ y sin
-  // espacios. Si fuera más estricto, rechazaría emails que el servidor acepta.
-  String? _validarEmail(String? texto) {
-    final email = texto?.trim() ?? '';
-
-    if (email.isEmpty) return 'El email es obligatorio';
-
-    if (!RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(email)) {
-      return 'El email no tiene un formato válido';
-    }
-
-    return null;
-  }
-
-  String? _validarPassword(String? texto) {
-    // Como @NotBlank: una contraseña de solo espacios cuenta como vacía
-    if (texto == null || texto.trim().isEmpty) {
-      return 'La contraseña es obligatoria';
-    }
-
-    if (texto.length < 8) {
-      return 'La contraseña debe tener al menos 8 caracteres';
-    }
-
-    return null;
   }
 }
