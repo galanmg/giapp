@@ -5,8 +5,11 @@ import 'package:intl/intl.dart';
 
 final DateFormat _fecha = DateFormat('dd/MM/yyyy');
 
-final NumberFormat _euros =
-    NumberFormat.currency(locale: 'es_ES', symbol: '€', decimalDigits: 2);
+final NumberFormat _euros = NumberFormat.currency(
+  locale: 'es_ES',
+  symbol: '€',
+  decimalDigits: 2,
+);
 
 // 01/03/2026
 String formatearFecha(DateTime fecha) => _fecha.format(fecha);

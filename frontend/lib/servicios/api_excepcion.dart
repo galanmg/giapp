@@ -32,9 +32,6 @@ class ErrorCampo {
   const ErrorCampo({required this.campo, required this.mensaje});
 
   factory ErrorCampo.desdeJson(Map<String, dynamic> json) {
-    return ErrorCampo(
-      campo: json['campo'],
-      mensaje: json['mensaje'],
-    );
+    return ErrorCampo(campo: json['campo'], mensaje: json['mensaje']);
   }
 }
