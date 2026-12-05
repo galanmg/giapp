@@ -185,7 +185,7 @@ su histórico de contratos y recibos.
 | Pruebas | JUnit 5 |
 | Cliente | Flutter 3 (Dart), compilado a Android y web/PWA |
 | Entorno | Docker para MySQL; desarrollo en Windows 11 |
-| Integración continua | GitHub Actions con MySQL de servicio |
+| Integración continua | GitHub Actions: backend con MySQL de servicio; frontend con flutter analyze y flutter test |
 
 Ojo con la documentación que encuentres: la mayoría de ejemplos de Spring
 Security y de springdoc que circulan son de Spring Boot 3 y **no compilan** en
@@ -343,8 +343,14 @@ Credenciales de prueba (las crea `DataInitializer`): `gestor@giapp.com`,
 
 - El trabajo se hace en la rama `desarrollo`. `main` solo recibe cambios por
   pull request antes de cada entrega.
-- Cada push lanza GitHub Actions, que compila el backend y ejecuta las pruebas
-  contra un MySQL de servicio. Un commit en rojo se arregla antes de seguir.
+- GitHub Actions tiene dos workflows, y cada uno se lanza solo cuando cambia su
+  carpeta (o su propio fichero):
+  - `backend.yml`: compila el backend y ejecuta las pruebas contra un MySQL de
+    servicio.
+  - `frontend.yml`: `flutter analyze` y `flutter test`, con la misma versión de
+    Flutter que en desarrollo (3.47.5) y las dependencias de `pubspec.lock`.
+    Si se actualiza Flutter en local, hay que cambiar también la versión ahí.
+- Un commit en rojo se arregla antes de seguir.
 - Mensajes de commit en español, descriptivos, un cambio por commit.
 
 ## Convenciones de código
