@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../servicios/api_servicio.dart';
 import 'comunes/mensajes.dart';
-import 'pantalla_plazas.dart';
+import 'pantalla_inicio_cliente.dart';
+import 'pantalla_inicio_gestor.dart';
 
 class PantallaLogin extends StatefulWidget {
   // Mensaje que se muestra al llegar, por ejemplo cuando ha caducado la sesión
@@ -31,9 +32,14 @@ class _PantallaLoginState extends State<PantallaLogin> {
       await api.login(_emailControlador.text.trim(), _passwordControlador.text);
 
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const PantallaPlazas()),
-      );
+
+      // Cada rol a su pantalla de inicio
+      final Widget inicio = api.esGestor
+          ? const PantallaInicioGestor()
+          : const PantallaInicioCliente();
+
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => inicio));
     } catch (e) {
       // El mensaje viene del servidor: credenciales incorrectas, cuenta desactivada...
       setState(() => _error = mensajeDeError(e));
@@ -110,7 +116,9 @@ class _PantallaLoginState extends State<PantallaLogin> {
                   Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ],
               ],

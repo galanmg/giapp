@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/plaza.dart';
 import 'api_excepcion.dart';
 
@@ -27,27 +28,56 @@ class ApiServicio {
 
   // Un 401 aquí es «email o contraseña incorrectos», no una sesión caducada
   Future<void> login(String email, String password) async {
-    final datos = await _post(
-      '/api/auth/login',
-      {'email': email, 'password': password},
-      cierraSesionSi401: false,
-    );
+    final datos = await _post('/api/auth/login', {
+      'email': email,
+      'password': password,
+    }, cierraSesionSi401: false);
 
     _token = datos['token'];
     _nombre = datos['nombre'];
     _rol = datos['rol'];
   }
 
+  bool get esGestor => _rol == 'GESTOR';
+
   void cerrarSesion() {
     _token = null;
     _nombre = null;
     _rol = null;
+    aparcamientoActual = null;
+  }
+
+  // ---- Aparcamientos (gestor) ----
+
+  // El aparcamiento con el que trabaja el gestor. Lo usan todas las secciones
+  // del gestor para pedir sus datos.
+  Aparcamiento? aparcamientoActual;
+
+  // Los aparcamientos del gestor autenticado. Si no hay ninguno elegido, o el
+  // elegido ya no está en la lista, se elige el primero.
+  Future<List<Aparcamiento>> obtenerAparcamientos() async {
+    final List<dynamic> lista = await _get('/api/aparcamientos');
+    final aparcamientos = lista
+        .map((json) => Aparcamiento.desdeJson(json))
+        .toList();
+
+    final sigueEstando = aparcamientos.any(
+      (aparcamiento) => aparcamiento.id == aparcamientoActual?.id,
+    );
+
+    if (!sigueEstando) {
+      aparcamientoActual = aparcamientos.isEmpty ? null : aparcamientos.first;
+    }
+
+    return aparcamientos;
   }
 
   // ---- Plazas ----
 
-  Future<List<Plaza>> obtenerPlazas() async {
-    final List<dynamic> lista = await _get('/api/plazas');
+  Future<List<Plaza>> obtenerPlazas({required int aparcamientoId}) async {
+    final List<dynamic> lista = await _get(
+      '/api/plazas?aparcamientoId=$aparcamientoId',
+    );
     return lista.map((json) => Plaza.desdeJson(json)).toList();
   }
 
@@ -55,10 +85,16 @@ class ApiServicio {
 
   Future<dynamic> _get(String ruta) => _enviar('GET', ruta);
 
-  Future<dynamic> _post(String ruta, Object? cuerpo,
-          {bool cierraSesionSi401 = true}) =>
-      _enviar('POST', ruta,
-          cuerpo: cuerpo, cierraSesionSi401: cierraSesionSi401);
+  Future<dynamic> _post(
+    String ruta,
+    Object? cuerpo, {
+    bool cierraSesionSi401 = true,
+  }) => _enviar(
+    'POST',
+    ruta,
+    cuerpo: cuerpo,
+    cierraSesionSi401: cierraSesionSi401,
+  );
 
   // put, patch y delete aún no los usa ninguna pantalla: los usarán las de las
   // tareas siguientes. Cuando se usen, sobra su «ignore».
@@ -76,8 +112,12 @@ class ApiServicio {
 
   // Devuelve el JSON ya decodificado (null si la respuesta no trae cuerpo, como
   // un 204). Si la respuesta no es 2xx, lanza una ApiExcepcion.
-  Future<dynamic> _enviar(String metodo, String ruta,
-      {Object? cuerpo, bool cierraSesionSi401 = true}) async {
+  Future<dynamic> _enviar(
+    String metodo,
+    String ruta, {
+    Object? cuerpo,
+    bool cierraSesionSi401 = true,
+  }) async {
     final peticion = http.Request(metodo, Uri.parse('$urlBase$ruta'));
 
     if (_token != null) {
@@ -94,8 +134,10 @@ class ApiServicio {
     try {
       respuesta = await http.Response.fromStream(await peticion.send());
     } on http.ClientException {
-      throw const ApiExcepcion(0,
-          'No se puede conectar con el servidor. Comprueba que la API está arrancada');
+      throw const ApiExcepcion(
+        0,
+        'No se puede conectar con el servidor. Comprueba que la API está arrancada',
+      );
     }
 
     // Siempre desde los bytes: respuesta.body estropearía las tildes
@@ -127,7 +169,10 @@ class ApiServicio {
         .toList();
 
     return ApiExcepcion(
-        estado, datos['mensaje'] ?? _mensajePorDefecto(estado), errores);
+      estado,
+      datos['mensaje'] ?? _mensajePorDefecto(estado),
+      errores,
+    );
   }
 
   // El cuerpo de un error puede no ser JSON (por ejemplo, un proxy que falla)
