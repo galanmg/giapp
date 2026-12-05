@@ -4,6 +4,7 @@ import '../servicios/api_servicio.dart';
 import 'comunes/mensajes.dart';
 import 'pantalla_inicio_cliente.dart';
 import 'pantalla_inicio_gestor.dart';
+import 'pantalla_registro.dart';
 
 class PantallaLogin extends StatefulWidget {
   // Mensaje que se muestra al llegar, por ejemplo cuando ha caducado la sesión
@@ -48,6 +49,25 @@ class _PantallaLoginState extends State<PantallaLogin> {
         setState(() => _cargando = false);
       }
     }
+  }
+
+  // El registro devuelve el email de la cuenta nueva, o null si se vuelve atrás
+  Future<void> _irARegistro() async {
+    final email = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const PantallaRegistro()));
+
+    if (email == null || !mounted) return;
+
+    setState(() {
+      _emailControlador.text = email;
+      _passwordControlador.clear();
+      _error = null;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cuenta creada. Ya puedes entrar.')),
+    );
   }
 
   @override
@@ -121,6 +141,11 @@ class _PantallaLoginState extends State<PantallaLogin> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: _cargando ? null : _irARegistro,
+                  child: const Text('¿No tienes cuenta? Regístrate'),
+                ),
               ],
             ),
           ),

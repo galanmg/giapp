@@ -38,6 +38,24 @@ class ApiServicio {
     _rol = datos['rol'];
   }
 
+  // Registro público (RF-54): siempre crea una cuenta de cliente. No inicia
+  // sesión: después hay que entrar con el email y la contraseña.
+  Future<void> registrar({
+    required String nombre,
+    required String apellidos,
+    required String email,
+    required String password,
+    String? telefono,
+  }) async {
+    await _post('/api/auth/registro', {
+      'nombre': nombre,
+      'apellidos': apellidos,
+      'email': email,
+      'password': password,
+      'telefono': telefono,
+    }, cierraSesionSi401: false);
+  }
+
   bool get esGestor => _rol == 'GESTOR';
 
   void cerrarSesion() {
