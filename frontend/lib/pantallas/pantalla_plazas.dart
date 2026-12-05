@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../modelos/plaza.dart';
 import '../servicios/api_servicio.dart';
+import 'comunes/vista_error.dart';
 import 'pantalla_login.dart';
 
 class PantallaPlazas extends StatefulWidget {
@@ -68,17 +69,9 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
                 }
 
                 if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        snapshot.error.toString().replaceFirst('Exception: ', ''),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
+                  return VistaError(
+                    error: snapshot.error,
+                    alReintentar: _recargar,
                   );
                 }
 
@@ -90,7 +83,7 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
 
                 return ListView.separated(
                   itemCount: plazas.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, indice) {
                     final plaza = plazas[indice];
                     final fueraDeServicio = plaza.estado != 'DISPONIBLE';

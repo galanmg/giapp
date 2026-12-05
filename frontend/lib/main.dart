@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
 
 import 'pantallas/pantalla_login.dart';
+import 'servicios/api_servicio.dart';
+
+// Da acceso al navegador desde fuera de los widgets. La usa el aviso de sesión
+// caducada para volver al login desde cualquier pantalla.
+final GlobalKey<NavigatorState> navegador = GlobalKey<NavigatorState>();
 
 void main() {
+  // Un 401 en cualquier petición: fuera todas las pantallas y al login
+  api.alCaducarSesion = () {
+    navegador.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => const PantallaLogin(
+          aviso: 'Tu sesión ya no es válida. Vuelve a entrar',
+        ),
+      ),
+      (_) => false,
+    );
+  };
+
   runApp(const AplicacionGiapp());
 }
 
@@ -14,10 +31,11 @@ class AplicacionGiapp extends StatelessWidget {
     return MaterialApp(
       title: 'GIAPP',
       debugShowCheckedModeBanner: false,
+      navigatorKey: navegador,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      home: PantallaLogin(),
+      home: const PantallaLogin(),
     );
   }
 }

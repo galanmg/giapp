@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../servicios/api_servicio.dart';
+import 'comunes/mensajes.dart';
 import 'pantalla_plazas.dart';
 
 class PantallaLogin extends StatefulWidget {
-  const PantallaLogin({super.key});
+  // Mensaje que se muestra al llegar, por ejemplo cuando ha caducado la sesión
+  final String? aviso;
+
+  const PantallaLogin({super.key, this.aviso});
 
   @override
   State<PantallaLogin> createState() => _PantallaLoginState();
@@ -15,7 +19,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
   final _passwordControlador = TextEditingController(text: 'giapp1234');
 
   bool _cargando = false;
-  String? _error;
+  late String? _error = widget.aviso;
 
   Future<void> _entrar() async {
     setState(() {
@@ -31,7 +35,8 @@ class _PantallaLoginState extends State<PantallaLogin> {
         MaterialPageRoute(builder: (_) => const PantallaPlazas()),
       );
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      // El mensaje viene del servidor: credenciales incorrectas, cuenta desactivada...
+      setState(() => _error = mensajeDeError(e));
     } finally {
       if (mounted) {
         setState(() => _cargando = false);
