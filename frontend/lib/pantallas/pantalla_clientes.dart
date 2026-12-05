@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/usuario.dart';
 import '../servicios/api_servicio.dart';
 import 'comunes/formularios.dart';
@@ -14,7 +15,10 @@ import 'pantalla_detalle_cliente.dart';
 // elegido (RF-06), el alta de uno nuevo (RF-01) y la vinculación de uno que
 // ya tiene cuenta (RF-55).
 class PantallaClientes extends StatefulWidget {
-  const PantallaClientes({super.key});
+  // El aparcamiento con el que trabaja, que le pasa el inicio del gestor
+  final Aparcamiento aparcamiento;
+
+  const PantallaClientes({super.key, required this.aparcamiento});
 
   @override
   State<PantallaClientes> createState() => _PantallaClientesState();
@@ -28,7 +32,7 @@ class _PantallaClientesState extends State<PantallaClientes> {
 
   Future<List<Usuario>> _cargar() {
     return api.obtenerClientes(
-      aparcamientoId: api.aparcamientoActual!.id,
+      aparcamientoId: widget.aparcamiento.id,
       texto: _buscador.text,
     );
   }
@@ -79,7 +83,9 @@ class _PantallaClientesState extends State<PantallaClientes> {
 
   Future<void> _altaCliente() async {
     final cliente = await Navigator.of(context).push<Usuario>(
-      MaterialPageRoute(builder: (_) => const PantallaAltaCliente()),
+      MaterialPageRoute(
+        builder: (_) => PantallaAltaCliente(aparcamiento: widget.aparcamiento),
+      ),
     );
 
     if (cliente == null || !mounted) return;
@@ -90,21 +96,24 @@ class _PantallaClientesState extends State<PantallaClientes> {
   Future<void> _vincularCliente() async {
     final cliente = await showDialog<Usuario>(
       context: context,
-      builder: (_) => const _DialogoVincular(),
+      builder: (_) => _DialogoVincular(aparcamiento: widget.aparcamiento),
     );
 
     if (cliente == null || !mounted) return;
     _recargar();
     mostrarAviso(
       context,
-      '${cliente.nombreCompleto} vinculado a ${api.aparcamientoActual!.nombre}',
+      '${cliente.nombreCompleto} vinculado a ${widget.aparcamiento.nombre}',
     );
   }
 
   Future<void> _abrirCliente(Usuario cliente) async {
     final dadoDeBaja = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => PantallaDetalleCliente(cliente: cliente),
+        builder: (_) => PantallaDetalleCliente(
+          cliente: cliente,
+          aparcamiento: widget.aparcamiento,
+        ),
       ),
     );
 
@@ -218,7 +227,9 @@ class _PantallaClientesState extends State<PantallaClientes> {
 // exacto, se muestra quién es para confirmar y se vincula al aparcamiento
 // elegido. Devuelve el cliente vinculado.
 class _DialogoVincular extends StatefulWidget {
-  const _DialogoVincular();
+  final Aparcamiento aparcamiento;
+
+  const _DialogoVincular({required this.aparcamiento});
 
   @override
   State<_DialogoVincular> createState() => _DialogoVincularState();
@@ -233,6 +244,9 @@ class _DialogoVincularState extends State<_DialogoVincular> {
   String? _error;
 
   Future<void> _buscar() async {
+    // Intro en el campo del email también llega aquí
+    if (_ocupado) return;
+
     setState(() {
       _encontrado = null;
       _error = null;
@@ -263,7 +277,7 @@ class _DialogoVincularState extends State<_DialogoVincular> {
 
     try {
       await api.vincularCliente(
-        aparcamientoId: api.aparcamientoActual!.id,
+        aparcamientoId: widget.aparcamiento.id,
         clienteId: cliente.id,
       );
       if (!mounted) return;
@@ -343,7 +357,7 @@ class _DialogoVincularState extends State<_DialogoVincular> {
         else
           FilledButton(
             onPressed: _ocupado ? null : _vincular,
-            child: Text('Vincular a ${api.aparcamientoActual!.nombre}'),
+            child: Text('Vincular a ${widget.aparcamiento.nombre}'),
           ),
       ],
     );

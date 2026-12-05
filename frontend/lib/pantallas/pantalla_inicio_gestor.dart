@@ -56,7 +56,11 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
 
         final aparcamientos = snapshot.data ?? [];
 
-        if (aparcamientos.isEmpty) {
+        // Se lee una sola vez y se pasa a las secciones: así ninguna lo vuelve a
+        // leer después de cerrar la sesión, cuando ya es null
+        final actual = api.aparcamientoActual;
+
+        if (aparcamientos.isEmpty || actual == null) {
           return Scaffold(
             appBar: _barraSuperior(const []),
             body: const Center(
@@ -72,31 +76,31 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
         }
 
         return NavegacionAdaptable(
-          barraSuperior: _barraSuperior(aparcamientos),
+          barraSuperior: _barraSuperior(aparcamientos, actual),
           indice: _indice,
           alCambiar: (indice) => setState(() => _indice = indice),
           // Al cambiar de aparcamiento, la sección se crea de nuevo y recarga
-          claveContenido: ValueKey(api.aparcamientoActual!.id),
+          claveContenido: ValueKey(actual.id),
           secciones: [
             Seccion(
               icono: Icons.grid_view,
               etiqueta: 'Plazas',
-              construir: () => const PantallaPlazas(),
+              construir: () => PantallaPlazas(aparcamiento: actual),
             ),
             Seccion(
               icono: Icons.people,
               etiqueta: 'Clientes',
-              construir: () => const PantallaClientes(),
+              construir: () => PantallaClientes(aparcamiento: actual),
             ),
             Seccion(
               icono: Icons.description,
               etiqueta: 'Contratos',
-              construir: () => const PantallaContratos(),
+              construir: () => PantallaContratos(aparcamiento: actual),
             ),
             Seccion(
               icono: Icons.receipt_long,
               etiqueta: 'Recibos',
-              construir: () => const PantallaRecibos(),
+              construir: () => PantallaRecibos(aparcamiento: actual),
             ),
           ],
         );
@@ -104,23 +108,30 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
     );
   }
 
-  PreferredSizeWidget _barraSuperior(List<Aparcamiento> aparcamientos) {
+  PreferredSizeWidget _barraSuperior(
+    List<Aparcamiento> aparcamientos, [
+    Aparcamiento? actual,
+  ]) {
     return AppBar(
       title: Text(api.nombre ?? ''),
       actions: [
         // Con un solo aparcamiento no hay nada que elegir
-        if (aparcamientos.length > 1) _selectorAparcamiento(aparcamientos),
+        if (actual != null && aparcamientos.length > 1)
+          _selectorAparcamiento(aparcamientos, actual),
         const BotonCerrarSesion(),
       ],
     );
   }
 
-  Widget _selectorAparcamiento(List<Aparcamiento> aparcamientos) {
+  Widget _selectorAparcamiento(
+    List<Aparcamiento> aparcamientos,
+    Aparcamiento actual,
+  ) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 220),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
-          value: api.aparcamientoActual!.id,
+          value: actual.id,
           isExpanded: true,
           icon: const Icon(Icons.arrow_drop_down),
           onChanged: (id) => _elegir(

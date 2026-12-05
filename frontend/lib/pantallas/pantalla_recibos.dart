@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/recibo.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
@@ -15,7 +16,10 @@ import 'comunes/vista_error.dart';
 // Ingresos y generación los calcula el backend sobre TODOS los aparcamientos
 // del gestor (no admiten filtrar por uno), y así se indica en pantalla.
 class PantallaRecibos extends StatefulWidget {
-  const PantallaRecibos({super.key});
+  // El aparcamiento con el que trabaja, que le pasa el inicio del gestor
+  final Aparcamiento aparcamiento;
+
+  const PantallaRecibos({super.key, required this.aparcamiento});
 
   @override
   State<PantallaRecibos> createState() => _PantallaRecibosState();
@@ -39,6 +43,10 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
 
   bool _generando = false;
 
+  // Mientras se registra un pago, los botones de pago no responden: así no
+  // se envía dos veces el mismo pago
+  bool _pagando = false;
+
   static DateTimeRange _mesActual() {
     final hoy = DateTime.now();
     return DateTimeRange(
@@ -50,7 +58,7 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
 
   Future<List<Recibo>> _cargarRecibos() {
     return api.obtenerRecibos(
-      aparcamientoId: api.aparcamientoActual!.id,
+      aparcamientoId: widget.aparcamiento.id,
       estado: _estado,
     );
   }
@@ -123,6 +131,8 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
     if (pago == null || !mounted) return;
     final (formaPago, fechaPago) = pago;
 
+    setState(() => _pagando = true);
+
     try {
       await api.pagarRecibo(
         recibo.id,
@@ -140,6 +150,8 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
     } catch (e) {
       // 409 si ya estaba pagado
       if (mounted) mostrarError(context, e);
+    } finally {
+      if (mounted) setState(() => _pagando = false);
     }
   }
 
@@ -169,7 +181,7 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Row(
         children: [
-          Expanded(child: Text(api.aparcamientoActual!.nombre)),
+          Expanded(child: Text(widget.aparcamiento.nombre)),
           IconButton(
             onPressed: _recargar,
             icon: const Icon(Icons.refresh),
@@ -209,9 +221,23 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               cifras = const LinearProgressIndicator();
             } else if (snapshot.hasError) {
-              cifras = Text(
-                mensajeDeError(snapshot.error),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              cifras = Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      mensajeDeError(snapshot.error),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _ingresos = _cargarIngresos();
+                    }),
+                    child: const Text('Reintentar'),
+                  ),
+                ],
               );
             } else {
               final ingresos = snapshot.data!;
@@ -233,13 +259,16 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                // Wrap y no Row: en un móvil, el botón baja a la línea
+                // siguiente en lugar de estrujar el título hasta partirlo
+                // letra a letra
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Ingresos de todos tus aparcamientos',
-                        style: textos.titleMedium,
-                      ),
+                    Text(
+                      'Ingresos de todos tus aparcamientos',
+                      style: textos.titleMedium,
                     ),
                     TextButton.icon(
                       onPressed: _cambiarRango,
@@ -316,7 +345,8 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
             for (final recibo in recibos)
               TarjetaRecibo(
                 recibo: recibo,
-                alPagar: () => _registrarPago(recibo),
+                conPago: true,
+                alPagar: _pagando ? null : () => _registrarPago(recibo),
               ),
           ],
         );

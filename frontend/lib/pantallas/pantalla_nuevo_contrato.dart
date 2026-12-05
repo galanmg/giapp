@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/contrato.dart';
 import '../modelos/plaza.dart';
 import '../modelos/usuario.dart';
@@ -17,7 +18,9 @@ import 'comunes/vista_error.dart';
 // contrato creado. Las reglas de negocio (capacidad, tarifa, promoción) las
 // aplica el backend: aquí solo se recogen los datos.
 class PantallaNuevoContrato extends StatefulWidget {
-  const PantallaNuevoContrato({super.key});
+  final Aparcamiento aparcamiento;
+
+  const PantallaNuevoContrato({super.key, required this.aparcamiento});
 
   @override
   State<PantallaNuevoContrato> createState() => _PantallaNuevoContratoState();
@@ -42,7 +45,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
   Map<String, String> _erroresServidor = {};
 
   Future<(List<Usuario>, List<Plaza>)> _cargarDatos() async {
-    final aparcamientoId = api.aparcamientoActual!.id;
+    final aparcamientoId = widget.aparcamiento.id;
 
     final (clientes, plazas) = await (
       api.obtenerClientes(aparcamientoId: aparcamientoId),
@@ -333,6 +336,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
           return _CampoDesactivado(
             etiqueta: 'Vehículo',
             texto: mensajeDeError(snapshot.error),
+            alReintentar: () => _elegirCliente(_clienteId),
           );
         }
 
@@ -378,7 +382,14 @@ class _CampoDesactivado extends StatelessWidget {
   final String etiqueta;
   final String texto;
 
-  const _CampoDesactivado({required this.etiqueta, required this.texto});
+  // Si llega, un botón para volver a intentarlo (por ejemplo, tras un error)
+  final VoidCallback? alReintentar;
+
+  const _CampoDesactivado({
+    required this.etiqueta,
+    required this.texto,
+    this.alReintentar,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -387,6 +398,13 @@ class _CampoDesactivado extends StatelessWidget {
         labelText: etiqueta,
         border: const OutlineInputBorder(),
         enabled: false,
+        suffixIcon: alReintentar == null
+            ? null
+            : IconButton(
+                onPressed: alReintentar,
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Reintentar',
+              ),
       ),
       child: Text(
         texto,

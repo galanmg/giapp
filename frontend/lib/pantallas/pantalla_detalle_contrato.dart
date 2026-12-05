@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/contrato.dart';
 import '../modelos/plaza.dart';
 import '../servicios/api_servicio.dart';
@@ -13,8 +14,13 @@ import 'comunes/selector_plaza.dart';
 // capacidad, se muestran en un diálogo para que se lean enteros.
 class PantallaDetalleContrato extends StatefulWidget {
   final Contrato contrato;
+  final Aparcamiento aparcamiento;
 
-  const PantallaDetalleContrato({super.key, required this.contrato});
+  const PantallaDetalleContrato({
+    super.key,
+    required this.contrato,
+    required this.aparcamiento,
+  });
 
   @override
   State<PantallaDetalleContrato> createState() =>
@@ -51,7 +57,10 @@ class _PantallaDetalleContratoState extends State<PantallaDetalleContrato> {
   Future<void> _cambiarPlaza() async {
     final plazaId = await showDialog<int>(
       context: context,
-      builder: (_) => _DialogoCambioPlaza(contrato: _contrato),
+      builder: (_) => _DialogoCambioPlaza(
+        contrato: _contrato,
+        aparcamiento: widget.aparcamiento,
+      ),
     );
 
     if (plazaId == null || !mounted) return;
@@ -266,18 +275,24 @@ class _DialogoFinalizarState extends State<_DialogoFinalizar> {
 // Elegir la plaza nueva. Devuelve su id, o null si se cancela.
 class _DialogoCambioPlaza extends StatefulWidget {
   final Contrato contrato;
+  final Aparcamiento aparcamiento;
 
-  const _DialogoCambioPlaza({required this.contrato});
+  const _DialogoCambioPlaza({
+    required this.contrato,
+    required this.aparcamiento,
+  });
 
   @override
   State<_DialogoCambioPlaza> createState() => _DialogoCambioPlazaState();
 }
 
 class _DialogoCambioPlazaState extends State<_DialogoCambioPlaza> {
-  late final Future<List<Plaza>> _plazas = api.obtenerPlazas(
-    aparcamientoId: api.aparcamientoActual!.id,
-  );
+  late Future<List<Plaza>> _plazas = _cargar();
   int? _plazaId;
+
+  Future<List<Plaza>> _cargar() {
+    return api.obtenerPlazas(aparcamientoId: widget.aparcamiento.id);
+  }
 
   // ContratoRespuesta no trae el id de la plaza: la actual se reconoce por
   // planta y número, que juntos son únicos dentro del aparcamiento
@@ -290,8 +305,9 @@ class _DialogoCambioPlazaState extends State<_DialogoCambioPlaza> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Cambiar de plaza'),
+      // Sin ancho mínimo: en un móvil de 360 px el diálogo solo deja unos 230
       content: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 320, maxWidth: 420),
+        constraints: const BoxConstraints(maxWidth: 420),
         child: FutureBuilder<List<Plaza>>(
           future: _plazas,
           builder: (context, snapshot) {
@@ -303,7 +319,19 @@ class _DialogoCambioPlazaState extends State<_DialogoCambioPlaza> {
             }
 
             if (snapshot.hasError) {
-              return Text(mensajeDeError(snapshot.error));
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(mensajeDeError(snapshot.error)),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _plazas = _cargar();
+                    }),
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              );
             }
 
             final plazas = snapshot.data!;

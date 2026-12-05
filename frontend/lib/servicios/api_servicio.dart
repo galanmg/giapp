@@ -493,5 +493,5 @@ class ApiServicio {
   }
 }
 
-// Una unica instancia para toda la aplicacion
+// Una única instancia para toda la aplicación
 final ApiServicio api = ApiServicio();

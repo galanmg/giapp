@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../servicios/api_excepcion.dart';
 import '../servicios/api_servicio.dart';
 import 'comunes/formularios.dart';
@@ -8,7 +9,9 @@ import 'comunes/mensajes.dart';
 // Alta por el gestor de un cliente sin cuenta (RF-01). La cuenta queda
 // vinculada al aparcamiento elegido. Devuelve el cliente creado.
 class PantallaAltaCliente extends StatefulWidget {
-  const PantallaAltaCliente({super.key});
+  final Aparcamiento aparcamiento;
+
+  const PantallaAltaCliente({super.key, required this.aparcamiento});
 
   @override
   State<PantallaAltaCliente> createState() => _PantallaAltaClienteState();
@@ -27,6 +30,9 @@ class _PantallaAltaClienteState extends State<PantallaAltaCliente> {
   Map<String, String> _erroresServidor = {};
 
   Future<void> _darDeAlta() async {
+    // Intro en el último campo también llega aquí, con el botón desactivado
+    if (_enviando) return;
+
     setState(() => _erroresServidor = {});
 
     if (!_formulario.currentState!.validate()) return;
@@ -42,7 +48,7 @@ class _PantallaAltaClienteState extends State<PantallaAltaCliente> {
         email: _email.text.trim(),
         password: _password.text,
         telefono: telefono.isEmpty ? null : telefono,
-        aparcamientoId: api.aparcamientoActual!.id,
+        aparcamientoId: widget.aparcamiento.id,
       );
 
       if (!mounted) return;
@@ -100,7 +106,7 @@ class _PantallaAltaClienteState extends State<PantallaAltaCliente> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 20),
                     child: Text(
-                      'Quedará como cliente de ${api.aparcamientoActual!.nombre}',
+                      'Quedará como cliente de ${widget.aparcamiento.nombre}',
                     ),
                   ),
                   // Mismas reglas que ClienteAltaPeticion

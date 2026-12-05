@@ -20,6 +20,10 @@ class PantallaMisVehiculos extends StatefulWidget {
 class _PantallaMisVehiculosState extends State<PantallaMisVehiculos> {
   late Future<List<Vehiculo>> _vehiculos = api.obtenerMisVehiculos();
 
+  // Mientras se borra un vehículo, sus botones no responden: así no se
+  // envía dos veces el mismo borrado
+  bool _borrando = false;
+
   Future<void> _recargar() async {
     final nuevos = api.obtenerMisVehiculos();
     setState(() {
@@ -61,6 +65,8 @@ class _PantallaMisVehiculosState extends State<PantallaMisVehiculos> {
 
     if (!confirmado || !mounted) return;
 
+    setState(() => _borrando = true);
+
     try {
       await api.eliminarMiVehiculo(vehiculo.id);
       if (!mounted) return;
@@ -69,6 +75,8 @@ class _PantallaMisVehiculosState extends State<PantallaMisVehiculos> {
     } catch (e) {
       // 409 si tiene un contrato activo
       if (mounted) mostrarError(context, e);
+    } finally {
+      if (mounted) setState(() => _borrando = false);
     }
   }
 
@@ -121,12 +129,14 @@ class _PantallaMisVehiculosState extends State<PantallaMisVehiculos> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          onPressed: () => _modificar(vehiculo),
+                          onPressed: _borrando
+                              ? null
+                              : () => _modificar(vehiculo),
                           icon: const Icon(Icons.edit_outlined),
                           tooltip: 'Modificar',
                         ),
                         IconButton(
-                          onPressed: () => _borrar(vehiculo),
+                          onPressed: _borrando ? null : () => _borrar(vehiculo),
                           icon: const Icon(Icons.delete_outline),
                           tooltip: 'Borrar',
                         ),

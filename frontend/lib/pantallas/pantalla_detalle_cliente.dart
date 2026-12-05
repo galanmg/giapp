@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/usuario.dart';
 import '../modelos/vehiculo.dart';
 import '../servicios/api_servicio.dart';
@@ -13,8 +14,13 @@ import 'comunes/vista_error.dart';
 // ha dado de baja, para que el listado se recargue.
 class PantallaDetalleCliente extends StatefulWidget {
   final Usuario cliente;
+  final Aparcamiento aparcamiento;
 
-  const PantallaDetalleCliente({super.key, required this.cliente});
+  const PantallaDetalleCliente({
+    super.key,
+    required this.cliente,
+    required this.aparcamiento,
+  });
 
   @override
   State<PantallaDetalleCliente> createState() => _PantallaDetalleClienteState();
@@ -23,6 +29,10 @@ class PantallaDetalleCliente extends StatefulWidget {
 class _PantallaDetalleClienteState extends State<PantallaDetalleCliente> {
   late Future<List<Vehiculo>> _vehiculos = _cargarVehiculos();
   bool _dandoDeBaja = false;
+
+  // Mientras se borra un vehículo, sus botones no responden: así no se
+  // envía dos veces el mismo borrado
+  bool _borrando = false;
 
   Usuario get _cliente => widget.cliente;
 
@@ -69,6 +79,8 @@ class _PantallaDetalleClienteState extends State<PantallaDetalleCliente> {
 
     if (!confirmado || !mounted) return;
 
+    setState(() => _borrando = true);
+
     try {
       await api.eliminarVehiculo(vehiculo.id);
       if (!mounted) return;
@@ -77,11 +89,13 @@ class _PantallaDetalleClienteState extends State<PantallaDetalleCliente> {
     } catch (e) {
       // 409 si tiene un contrato activo: el mensaje del backend lo explica
       if (mounted) mostrarError(context, e);
+    } finally {
+      if (mounted) setState(() => _borrando = false);
     }
   }
 
   Future<void> _darDeBaja() async {
-    final aparcamiento = api.aparcamientoActual!;
+    final aparcamiento = widget.aparcamiento;
 
     final confirmado = await confirmar(
       context,
@@ -212,12 +226,12 @@ class _PantallaDetalleClienteState extends State<PantallaDetalleCliente> {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            onPressed: () => _modificarVehiculo(vehiculo),
+            onPressed: _borrando ? null : () => _modificarVehiculo(vehiculo),
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Modificar',
           ),
           IconButton(
-            onPressed: () => _borrarVehiculo(vehiculo),
+            onPressed: _borrando ? null : () => _borrarVehiculo(vehiculo),
             icon: const Icon(Icons.delete_outline),
             tooltip: 'Borrar',
           ),

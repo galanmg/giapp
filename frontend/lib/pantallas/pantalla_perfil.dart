@@ -85,6 +85,8 @@ class _FormularioDatosState extends State<_FormularioDatos> {
   Map<String, String> _erroresServidor = {};
 
   Future<void> _guardar() async {
+    if (_enviando) return;
+
     setState(() => _erroresServidor = {});
 
     if (!_formulario.currentState!.validate()) return;
@@ -213,6 +215,9 @@ class _FormularioContrasenaState extends State<_FormularioContrasena> {
   Map<String, String> _erroresServidor = {};
 
   Future<void> _cambiar() async {
+    // Intro en el último campo también llega aquí, con el botón desactivado
+    if (_enviando) return;
+
     setState(() => _erroresServidor = {});
 
     if (!_formulario.currentState!.validate()) return;

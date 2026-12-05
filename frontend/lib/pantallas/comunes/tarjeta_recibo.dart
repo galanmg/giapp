@@ -13,14 +13,17 @@ class TarjetaRecibo extends StatelessWidget {
   // El gestor ve de quién es; el cliente ve el aparcamiento, que ya sabe que es suyo
   final bool mostrarTitular;
 
-  // Solo para el gestor: si llega, los recibos pendientes o impagados llevan
-  // el botón «Registrar pago»
+  // Solo para el gestor: los recibos pendientes o impagados llevan el botón
+  // «Registrar pago». Con alPagar a null el botón se ve desactivado (por
+  // ejemplo, mientras se registra otro pago).
+  final bool conPago;
   final VoidCallback? alPagar;
 
   const TarjetaRecibo({
     super.key,
     required this.recibo,
     this.mostrarTitular = true,
+    this.conPago = false,
     this.alPagar,
   });
 
@@ -29,7 +32,6 @@ class TarjetaRecibo extends StatelessWidget {
     final gris = TextStyle(color: Theme.of(context).colorScheme.outline);
     final fechaPago = recibo.fechaPago;
     final formaPago = recibo.formaPago;
-    final alPagar = this.alPagar;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -68,7 +70,7 @@ class TarjetaRecibo extends StatelessWidget {
                   : 'Vence el ${formatearFecha(recibo.fechaVencimiento)}',
               style: gris,
             ),
-            if (alPagar != null && recibo.sePuedePagar)
+            if (conPago && recibo.sePuedePagar)
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonalIcon(

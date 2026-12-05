@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/plaza.dart';
 import '../servicios/api_servicio.dart';
 import 'comunes/estados.dart';
@@ -10,7 +11,10 @@ import 'comunes/vista_error.dart';
 // agrupadas por planta, con su situación (RF-16) y el cambio de estado (RF-15).
 // No lleva barra superior propia: la pone la pantalla de inicio.
 class PantallaPlazas extends StatefulWidget {
-  const PantallaPlazas({super.key});
+  // El aparcamiento con el que trabaja, que le pasa el inicio del gestor
+  final Aparcamiento aparcamiento;
+
+  const PantallaPlazas({super.key, required this.aparcamiento});
 
   @override
   State<PantallaPlazas> createState() => _PantallaPlazasState();
@@ -30,7 +34,7 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
   String? _filtro;
 
   Future<List<Plaza>> _cargar() {
-    return api.obtenerPlazas(aparcamientoId: api.aparcamientoActual!.id);
+    return api.obtenerPlazas(aparcamientoId: widget.aparcamiento.id);
   }
 
   // Lo usa también el RefreshIndicator, que espera a que termine la carga.
@@ -112,7 +116,7 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Row(
         children: [
-          Expanded(child: Text(api.aparcamientoActual!.nombre)),
+          Expanded(child: Text(widget.aparcamiento.nombre)),
           IconButton(
             onPressed: _recargar,
             icon: const Icon(Icons.refresh),

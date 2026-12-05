@@ -17,13 +17,16 @@ class PantallaLogin extends StatefulWidget {
 }
 
 class _PantallaLoginState extends State<PantallaLogin> {
-  final _emailControlador = TextEditingController(text: 'gestor@giapp.com');
-  final _passwordControlador = TextEditingController(text: 'giapp1234');
+  final _emailControlador = TextEditingController();
+  final _passwordControlador = TextEditingController();
 
   bool _cargando = false;
   late String? _error = widget.aviso;
 
   Future<void> _entrar() async {
+    // Intro en el campo de la contraseña también llega aquí
+    if (_cargando) return;
+
     setState(() {
       _cargando = true;
       _error = null;

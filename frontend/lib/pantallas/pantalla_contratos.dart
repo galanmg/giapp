@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/aparcamiento.dart';
 import '../modelos/contrato.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
@@ -12,7 +13,10 @@ import 'pantalla_nuevo_contrato.dart';
 // Sección Contratos del inicio del gestor: los contratos del aparcamiento
 // elegido (RF-26), el alta (RF-20 a RF-23) y el acceso a su detalle.
 class PantallaContratos extends StatefulWidget {
-  const PantallaContratos({super.key});
+  // El aparcamiento con el que trabaja, que le pasa el inicio del gestor
+  final Aparcamiento aparcamiento;
+
+  const PantallaContratos({super.key, required this.aparcamiento});
 
   @override
   State<PantallaContratos> createState() => _PantallaContratosState();
@@ -32,7 +36,7 @@ class _PantallaContratosState extends State<PantallaContratos> {
 
   Future<List<Contrato>> _cargar() {
     return api.obtenerContratos(
-      aparcamientoId: api.aparcamientoActual!.id,
+      aparcamientoId: widget.aparcamiento.id,
       estado: _estado,
     );
   }
@@ -52,7 +56,10 @@ class _PantallaContratosState extends State<PantallaContratos> {
 
   Future<void> _nuevoContrato() async {
     final contrato = await Navigator.of(context).push<Contrato>(
-      MaterialPageRoute(builder: (_) => const PantallaNuevoContrato()),
+      MaterialPageRoute(
+        builder: (_) =>
+            PantallaNuevoContrato(aparcamiento: widget.aparcamiento),
+      ),
     );
 
     if (contrato == null || !mounted) return;
@@ -69,7 +76,10 @@ class _PantallaContratosState extends State<PantallaContratos> {
   Future<void> _abrirContrato(Contrato contrato) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PantallaDetalleContrato(contrato: contrato),
+        builder: (_) => PantallaDetalleContrato(
+          contrato: contrato,
+          aparcamiento: widget.aparcamiento,
+        ),
       ),
     );
 

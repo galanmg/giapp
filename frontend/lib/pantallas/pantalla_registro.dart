@@ -31,6 +31,9 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
   Map<String, String> _erroresServidor = {};
 
   Future<void> _registrar() async {
+    // Intro en el último campo también llega aquí, con el botón desactivado
+    if (_enviando) return;
+
     setState(() => _erroresServidor = {});
 
     if (!_formulario.currentState!.validate()) return;
