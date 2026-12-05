@@ -22,7 +22,11 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
   int _indice = 0;
 
   void _recargar() {
-    setState(() => _aparcamientos = api.obtenerAparcamientos());
+    // Con llaves: con una flecha, la asignación devolvería el Future y
+    // setState lo rechaza (no puede recibir trabajo asíncrono)
+    setState(() {
+      _aparcamientos = api.obtenerAparcamientos();
+    });
   }
 
   void _elegir(Aparcamiento aparcamiento) {
