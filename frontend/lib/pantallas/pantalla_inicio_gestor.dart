@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../modelos/aparcamiento.dart';
 import '../servicios/api_servicio.dart';
+import 'comunes/dialogo_aparcamiento.dart';
+import 'comunes/mensajes.dart';
 import 'comunes/navegacion_adaptable.dart';
 import 'comunes/sesion.dart';
 import 'comunes/vista_error.dart';
+import 'pantalla_aparcamiento.dart';
 import 'pantalla_clientes.dart';
 import 'pantalla_contratos.dart';
 import 'pantalla_plazas.dart';
@@ -12,7 +15,8 @@ import 'pantalla_perfil.dart';
 import 'pantalla_recibos.dart';
 
 // Inicio del gestor. Primero carga sus aparcamientos: todas las secciones
-// trabajan sobre el que esté elegido (api.aparcamientoActual).
+// trabajan sobre el que esté elegido (api.aparcamientoActual). Sin ninguno,
+// ofrece dar de alta el primero.
 class PantallaInicioGestor extends StatefulWidget {
   const PantallaInicioGestor({super.key});
 
@@ -34,6 +38,21 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
 
   void _elegir(Aparcamiento aparcamiento) {
     setState(() => api.aparcamientoActual = aparcamiento);
+  }
+
+  // La sección Aparcamiento ha creado, modificado o eliminado uno: se vuelven
+  // a pedir. Si se pasa uno, se elige ese.
+  void _alCambiarAparcamientos(Aparcamiento? elegir) {
+    if (elegir != null) api.aparcamientoActual = elegir;
+    _recargar();
+  }
+
+  Future<void> _crearPrimero() async {
+    final creado = await mostrarDialogoAparcamiento(context);
+
+    if (creado == null || !mounted) return;
+    _alCambiarAparcamientos(creado);
+    mostrarAviso(context, 'Aparcamiento ${creado.nombre} creado');
   }
 
   @override
@@ -64,12 +83,23 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
         if (aparcamientos.isEmpty || actual == null) {
           return Scaffold(
             appBar: _barraSuperior(const []),
-            body: const Center(
+            body: Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Todavía no tienes ningún aparcamiento dado de alta',
-                  textAlign: TextAlign.center,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Todavía no tienes ningún aparcamiento dado de alta',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: _crearPrimero,
+                      icon: const Icon(Icons.add_business),
+                      label: const Text('Dar de alta un aparcamiento'),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -102,6 +132,14 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
               icono: Icons.receipt_long,
               etiqueta: 'Recibos',
               construir: () => PantallaRecibos(aparcamiento: actual),
+            ),
+            Seccion(
+              icono: Icons.local_parking,
+              etiqueta: 'Aparcamiento',
+              construir: () => PantallaAparcamiento(
+                aparcamiento: actual,
+                alCambiarAparcamientos: _alCambiarAparcamientos,
+              ),
             ),
           ],
         );

@@ -38,6 +38,25 @@ String? validarPassword(String? texto) {
   return null;
 }
 
+// Como @NotNull con @Min y @Max: un número entero, con signo si min lo permite
+String? validarEntero(
+  String? texto, {
+  required String obligatorio,
+  int? min,
+  int? max,
+  String? mensajeMin,
+  String? mensajeMax,
+}) {
+  final numero = int.tryParse(texto?.trim() ?? '');
+
+  if ((texto?.trim() ?? '').isEmpty) return obligatorio;
+  if (numero == null) return 'Tiene que ser un número entero';
+  if (min != null && numero < min) return mensajeMin ?? 'El mínimo es $min';
+  if (max != null && numero > max) return mensajeMax ?? 'El máximo es $max';
+
+  return null;
+}
+
 // Errores por campo de un 400 del servidor, para mostrarlos en cada campo
 Map<String, String> erroresPorCampo(ApiExcepcion error) {
   return {

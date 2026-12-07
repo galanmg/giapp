@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../modelos/aparcamiento.dart';
 import '../modelos/contrato.dart';
+import '../modelos/planta.dart';
 import '../modelos/plaza.dart';
 import '../modelos/recibo.dart';
 import '../modelos/usuario.dart';
@@ -77,22 +78,86 @@ class ApiServicio {
   Aparcamiento? aparcamientoActual;
 
   // Los aparcamientos del gestor autenticado. Si no hay ninguno elegido, o el
-  // elegido ya no está en la lista, se elige el primero.
+  // elegido ya no está en la lista, se elige el primero. Si sigue estando, se
+  // sustituye por el recién leído, por si se han cambiado sus datos.
   Future<List<Aparcamiento>> obtenerAparcamientos() async {
     final List<dynamic> lista = await _get('/api/aparcamientos');
     final aparcamientos = lista
         .map((json) => Aparcamiento.desdeJson(json))
         .toList();
 
-    final sigueEstando = aparcamientos.any(
-      (aparcamiento) => aparcamiento.id == aparcamientoActual?.id,
-    );
+    final elegido = aparcamientos
+        .where((aparcamiento) => aparcamiento.id == aparcamientoActual?.id)
+        .firstOrNull;
 
-    if (!sigueEstando) {
-      aparcamientoActual = aparcamientos.isEmpty ? null : aparcamientos.first;
-    }
+    aparcamientoActual =
+        elegido ?? (aparcamientos.isEmpty ? null : aparcamientos.first);
 
     return aparcamientos;
+  }
+
+  // RF-10
+  Future<Aparcamiento> crearAparcamiento(DatosAparcamiento datos) async {
+    final json = await _post('/api/aparcamientos', datos.aJson());
+    return Aparcamiento.desdeJson(json);
+  }
+
+  // RF-11
+  Future<Aparcamiento> actualizarAparcamiento(
+    int aparcamientoId,
+    DatosAparcamiento datos,
+  ) async {
+    final json = await _put('/api/aparcamientos/$aparcamientoId', datos.aJson());
+    return Aparcamiento.desdeJson(json);
+  }
+
+  // RF-11. Si todavía tiene plantas, clientes, tarifas o promociones, la base
+  // de datos no deja borrarlo y el backend responde 409.
+  Future<void> eliminarAparcamiento(int aparcamientoId) async {
+    await _delete('/api/aparcamientos/$aparcamientoId');
+  }
+
+  // ---- Plantas (gestor) ----
+
+  // Ordenadas por nivel
+  Future<List<Planta>> obtenerPlantas({required int aparcamientoId}) async {
+    final List<dynamic> lista = await _get(
+      '/api/plantas?aparcamientoId=$aparcamientoId',
+    );
+    return lista.map((json) => Planta.desdeJson(json)).toList();
+  }
+
+  // RF-12. El identificador es único dentro del aparcamiento (409 si se repite).
+  Future<Planta> crearPlanta({
+    required int aparcamientoId,
+    required String identificador,
+    required int nivel,
+  }) async {
+    final json = await _post('/api/plantas', {
+      'identificador': identificador,
+      'nivel': nivel,
+      'aparcamientoId': aparcamientoId,
+    });
+    return Planta.desdeJson(json);
+  }
+
+  Future<Planta> actualizarPlanta(
+    int plantaId, {
+    required int aparcamientoId,
+    required String identificador,
+    required int nivel,
+  }) async {
+    final json = await _put('/api/plantas/$plantaId', {
+      'identificador': identificador,
+      'nivel': nivel,
+      'aparcamientoId': aparcamientoId,
+    });
+    return Planta.desdeJson(json);
+  }
+
+  // Con plazas no se puede borrar: 409
+  Future<void> eliminarPlanta(int plantaId) async {
+    await _delete('/api/plantas/$plantaId');
   }
 
   // ---- Plazas ----
@@ -103,6 +168,7 @@ class ApiServicio {
     );
     return lista.map((json) => Plaza.desdeJson(json)).toList();
   }
+
 
   // RF-15. estado: DISPONIBLE o FUERA_DE_SERVICIO. Con contratos activos no se
   // puede sacar de servicio: el backend responde 409 con el motivo.
