@@ -212,14 +212,17 @@ class ApiServicio {
   // ---- Contratos (gestor) ----
 
   // RF-26. estado: ACTIVO, FINALIZADO o RESCINDIDO; null para todos.
+  // clienteId: null para todos los clientes.
   Future<List<Contrato>> obtenerContratos({
     required int aparcamientoId,
     String? estado,
+    int? clienteId,
   }) async {
     final parametros = {
       'aparcamientoId': '$aparcamientoId',
-      // «?» delante del valor: la clave solo se añade si estado no es null
+      // «?» delante del valor: la clave solo se añade si no es null
       'estado': ?estado,
+      'clienteId': ?clienteId?.toString(),
     };
 
     final List<dynamic> lista = await _get(
