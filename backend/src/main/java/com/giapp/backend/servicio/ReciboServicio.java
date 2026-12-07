@@ -48,13 +48,17 @@ public class ReciboServicio {
 
     // ---- Generación ----
 
-    // El primer recibo de un contrato nuevo, emitido hoy (RF-30)
+    // El primer recibo de un contrato nuevo, emitido hoy (RF-30). Si la entrada es
+    // anterior a hoy, también los periodos que ya han empezado desde entonces: sin
+    // esto, quedarían sin facturar hasta que la generación los recuperara.
     @Transactional
     public void emitirPrimero(Contrato contrato) {
+        LocalDate hoy = LocalDate.now();
         Periodo periodo = CalculadoraPeriodos.primerPeriodo(
                 contrato.getFechaInicio(), contrato.getPeriodicidad());
 
-        reciboRepositorio.save(new Recibo(contrato, periodo, LocalDate.now()));
+        reciboRepositorio.save(new Recibo(contrato, periodo, hoy));
+        generar(List.of(contrato), hoy);
     }
 
     // Proceso diario de todos los aparcamientos: lo usa la tarea programada.
@@ -162,16 +166,15 @@ public class ReciboServicio {
         for (Contrato contrato : contratos) {
             LocalDate inicioFacturacion = contrato.inicioFacturacion();
 
-            if (inicioFacturacion.isAfter(fecha)) {
-                continue;
-            }
+            // Todos los periodos hasta hoy, no solo el actual: así se recuperan los
+            // que falten (entrada con fecha pasada, o días sin generar)
+            for (Periodo periodo : CalculadoraPeriodos.periodosHasta(
+                    fecha, contrato.getPeriodicidad(), inicioFacturacion)) {
 
-            Periodo periodo = CalculadoraPeriodos.periodoFacturable(
-                    fecha, contrato.getPeriodicidad(), inicioFacturacion);
-
-            if (!reciboRepositorio.existsByContratoAndPeriodoInicio(contrato, periodo.inicio())) {
-                reciboRepositorio.save(new Recibo(contrato, periodo, fecha));
-                creados++;
+                if (!reciboRepositorio.existsByContratoAndPeriodoInicio(contrato, periodo.inicio())) {
+                    reciboRepositorio.save(new Recibo(contrato, periodo, fecha));
+                    creados++;
+                }
             }
         }
 

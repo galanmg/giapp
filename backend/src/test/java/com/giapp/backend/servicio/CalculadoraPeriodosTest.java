@@ -9,9 +9,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Reglas de la sección «Periodos de facturación alineados al calendario» del CLAUDE.md (RNF-14)
 class CalculadoraPeriodosTest {
@@ -212,6 +214,54 @@ class CalculadoraPeriodosTest {
             // Entrada el 17 de marzo, mensual: marzo es de cortesía, no hay nada que facturar
             assertThrows(IllegalArgumentException.class, () -> CalculadoraPeriodos.periodoFacturable(
                     dia(2026, 3, 20), Periodicidad.MENSUAL, dia(2026, 4, 1)));
+        }
+    }
+
+    @Nested
+    @DisplayName("Periodos hasta una fecha (recuperar los que falten)")
+    class PeriodosHasta {
+
+        @Test
+        @DisplayName("Una entrada pasada factura todos los meses hasta hoy, sin huecos")
+        void entradaPasadaSinHuecos() {
+            // Entrada el 15 de junio, mensual, dada de alta el 7 de diciembre: de julio a diciembre
+            List<Periodo> periodos = CalculadoraPeriodos.periodosHasta(
+                    dia(2026, 12, 7), Periodicidad.MENSUAL, dia(2026, 7, 1));
+
+            assertEquals(6, periodos.size());
+            comprobar(periodos.get(0), dia(2026, 7, 1), dia(2026, 7, 31), 1);
+            comprobar(periodos.get(5), dia(2026, 12, 1), dia(2026, 12, 31), 1);
+        }
+
+        @Test
+        @DisplayName("Con pago semestral, el primero va hasta junio y los siguientes son semestres completos")
+        void semestralConCambioDeAnio() {
+            // Entrada el 17 de marzo de 2026, consultado el 1 de febrero de 2027
+            List<Periodo> periodos = CalculadoraPeriodos.periodosHasta(
+                    dia(2027, 2, 1), Periodicidad.SEMESTRAL, dia(2026, 4, 1));
+
+            assertEquals(3, periodos.size());
+            comprobar(periodos.get(0), dia(2026, 4, 1), dia(2026, 6, 30), 3);
+            comprobar(periodos.get(1), dia(2026, 7, 1), dia(2026, 12, 31), 6);
+            comprobar(periodos.get(2), dia(2027, 1, 1), dia(2027, 6, 30), 6);
+        }
+
+        @Test
+        @DisplayName("Si la facturación aún no ha empezado, no hay ningún periodo")
+        void facturacionFutura() {
+            assertTrue(CalculadoraPeriodos.periodosHasta(
+                    dia(2026, 12, 7), Periodicidad.TRIMESTRAL, dia(2027, 4, 1)).isEmpty());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(Periodicidad.class)
+        @DisplayName("El primero coincide siempre con el primer recibo del contrato")
+        void elPrimeroEsElPrimerRecibo(Periodicidad periodicidad) {
+            LocalDate entrada = dia(2026, 3, 17);
+
+            assertEquals(CalculadoraPeriodos.primerPeriodo(entrada, periodicidad),
+                    CalculadoraPeriodos.periodosHasta(dia(2028, 1, 1), periodicidad,
+                            CalculadoraPeriodos.inicioFacturacion(entrada)).get(0));
         }
     }
 }
