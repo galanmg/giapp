@@ -44,6 +44,7 @@ libre aunque queden fuera de secuencia dentro de su tabla. Los diagramas de
 | RF-14 | El gestor podrá generar plazas en lote indicando un rango de numeración, una capacidad y si admiten coches. |
 | RF-15 | El gestor podrá marcar una plaza como fuera de servicio por mantenimiento. |
 | RF-16 | El gestor podrá consultar el estado de todas las plazas de un aparcamiento (libre, parcialmente ocupada, completa o fuera de servicio). |
+| RF-56 | El cliente podrá consultar la disponibilidad de las plazas de un aparcamiento (número, planta, si admite coche y si está libre, parcialmente ocupada o completa) cuando el gestor de ese aparcamiento lo haya permitido, sin ver datos de otros clientes, contratos ni vehículos. |
 
 ### Tarifas y promociones
 
@@ -160,3 +161,5 @@ Por orden de prioridad, si el tiempo lo permite:
 3. Solicitud de baja del contrato por parte del cliente. *(RF-52)*
 4. Envío de resguardos de pago por correo electrónico. *(RF-53)*
 5. Cuadro de mando con gráficas de ocupación, ingresos y morosidad.
+6. Consulta de la disponibilidad de plazas por parte del cliente, si el gestor
+   la permite. *(RF-56)*
