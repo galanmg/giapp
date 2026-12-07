@@ -94,7 +94,7 @@ class _PantallaClientesState extends State<PantallaClientes> {
   }
 
   Future<void> _vincularCliente() async {
-    final cliente = await showDialog<Usuario>(
+    final cliente = await showDialog<ClienteEncontrado>(
       context: context,
       builder: (_) => _DialogoVincular(aparcamiento: widget.aparcamiento),
     );
@@ -240,7 +240,7 @@ class _DialogoVincularState extends State<_DialogoVincular> {
   final _email = TextEditingController();
 
   bool _ocupado = false;
-  Usuario? _encontrado;
+  ClienteEncontrado? _encontrado;
   String? _error;
 
   Future<void> _buscar() async {
@@ -332,7 +332,8 @@ class _DialogoVincularState extends State<_DialogoVincular> {
                   child: ListTile(
                     leading: const Icon(Icons.person),
                     title: Text(encontrado.nombreCompleto),
-                    subtitle: Text(encontrado.email),
+                    // La búsqueda no devuelve el email: es el que ha escrito el gestor
+                    subtitle: Text(_email.text.trim()),
                   ),
                 ),
               if (_error != null)

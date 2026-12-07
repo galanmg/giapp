@@ -311,9 +311,11 @@ class ApiServicio {
   }
 
   // RF-55: cualquier cliente registrado, solo por su email exacto. 404 si no hay.
-  Future<Usuario> buscarClientePorEmail(String email) async {
+  Future<ClienteEncontrado> buscarClientePorEmail(String email) async {
     final consulta = Uri(queryParameters: {'email': email.trim()}).query;
-    return Usuario.desdeJson(await _get('/api/clientes/buscar?$consulta'));
+    return ClienteEncontrado.desdeJson(
+      await _get('/api/clientes/buscar?$consulta'),
+    );
   }
 
   // RF-01: crea la cuenta y la vincula al aparcamiento. 409 si el email existe.

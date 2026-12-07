@@ -1,5 +1,6 @@
 package com.giapp.backend.servicio;
 
+import com.giapp.backend.dto.ClienteEncontradoRespuesta;
 import com.giapp.backend.dto.ClienteAltaPeticion;
 import com.giapp.backend.dto.ClienteAparcamientoRespuesta;
 import com.giapp.backend.dto.RegistroPeticion;
@@ -91,9 +92,10 @@ public class ClienteServicio {
 
     // Búsqueda por email exacto de cualquier cliente registrado (RF-55)
     @Transactional(readOnly = true)
-    public UsuarioRespuesta buscarPorEmail(String email) {
+    public ClienteEncontradoRespuesta buscarPorEmail(String email) {
         return usuarioRepositorio.findByEmailAndRol(email.trim(), Rol.CLIENTE)
-                .map(this::aRespuesta)
+                .map(usuario -> new ClienteEncontradoRespuesta(
+                        usuario.getId(), usuario.getNombre(), usuario.getApellidos()))
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "No hay ningún cliente registrado con el email " + email));
     }

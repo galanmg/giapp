@@ -1,5 +1,6 @@
 package com.giapp.backend.controlador;
 
+import com.giapp.backend.dto.ClienteEncontradoRespuesta;
 import com.giapp.backend.dto.ClienteAltaPeticion;
 import com.giapp.backend.dto.UsuarioRespuesta;
 import com.giapp.backend.servicio.ClienteServicio;
@@ -39,7 +40,7 @@ public class ClienteControlador {
     }
 
     @GetMapping("/buscar")
-    public UsuarioRespuesta buscarPorEmail(@RequestParam String email) {
+    public ClienteEncontradoRespuesta buscarPorEmail(@RequestParam String email) {
         return clienteServicio.buscarPorEmail(email);
     }
 
