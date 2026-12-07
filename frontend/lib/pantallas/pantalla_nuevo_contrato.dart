@@ -99,9 +99,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
         DatosContrato(
           fechaInicio: _fechaInicio,
           periodicidad: _periodicidad,
-          precioMensual: precio.isEmpty
-              ? null
-              : num.parse(precio.replaceAll(',', '.')),
+          precioMensual: precio.isEmpty ? null : leerPrecio(precio),
           titularId: _clienteId!,
           plazaId: _plazaId!,
           vehiculoId: _vehiculoId!,
@@ -135,21 +133,6 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
     if (_erroresServidor.containsKey(campo)) {
       setState(() => _erroresServidor = {..._erroresServidor}..remove(campo));
     }
-  }
-
-  // Opcional. Mismas reglas que ContratoPeticion: no negativo y como mucho
-  // 6 cifras enteras y 2 decimales. Se admite coma o punto decimal.
-  String? _validarPrecio(String? texto) {
-    final precio = texto?.trim() ?? '';
-
-    if (precio.isEmpty) return null;
-    if (precio.startsWith('-')) return 'El precio no puede ser negativo';
-
-    if (!RegExp(r'^\d{1,6}([.,]\d{1,2})?$').hasMatch(precio)) {
-      return 'El precio admite como máximo 6 cifras enteras y 2 decimales';
-    }
-
-    return null;
   }
 
   @override
@@ -282,7 +265,8 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
                   etiqueta: 'Precio mensual en € (opcional)',
                   ayuda: 'Si se deja vacío, se aplica la tarifa vigente',
                   teclado: const TextInputType.numberWithOptions(decimal: true),
-                  validar: _validarPrecio,
+                  // Opcional: sin precio, el backend aplica la tarifa vigente
+                  validar: validarPrecio,
                   errorServidor: _erroresServidor['precioMensual'],
                   alCambiar: () => _olvidarErrorServidor('precioMensual'),
                 ),

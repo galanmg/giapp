@@ -6,7 +6,9 @@ import '../modelos/aparcamiento.dart';
 import '../modelos/contrato.dart';
 import '../modelos/planta.dart';
 import '../modelos/plaza.dart';
+import '../modelos/promocion.dart';
 import '../modelos/recibo.dart';
+import '../modelos/tarifa.dart';
 import '../modelos/usuario.dart';
 import '../modelos/vehiculo.dart';
 import 'api_excepcion.dart';
@@ -161,6 +163,75 @@ class ApiServicio {
   // Con plazas no se puede borrar: 409
   Future<void> eliminarPlanta(int plantaId) async {
     await _delete('/api/plantas/$plantaId');
+  }
+
+  // ---- Tarifas (gestor) ----
+
+  // RF-17. Ordenadas por tipo de vehículo y, dentro de cada tipo, de la más
+  // reciente a la más antigua. Las tarifas no se modifican: un cambio de
+  // precio es una tarifa nueva con su fecha de entrada en vigor.
+  Future<List<Tarifa>> obtenerTarifas({required int aparcamientoId}) async {
+    final List<dynamic> lista = await _get(
+      '/api/tarifas?aparcamientoId=$aparcamientoId',
+    );
+    return lista.map((json) => Tarifa.desdeJson(json)).toList();
+  }
+
+  // 409 si ya hay una para ese tipo de vehículo con la misma fecha
+  Future<Tarifa> crearTarifa({
+    required int aparcamientoId,
+    required String tipoVehiculo,
+    required num precioMensual,
+    required DateTime vigenteDesde,
+  }) async {
+    final json = await _post('/api/tarifas', {
+      'aparcamientoId': aparcamientoId,
+      'tipoVehiculo': tipoVehiculo,
+      'precioMensual': precioMensual,
+      'vigenteDesde': fechaParaApi(vigenteDesde),
+    });
+    return Tarifa.desdeJson(json);
+  }
+
+  // ---- Promociones (gestor) ----
+
+  // RF-18. Ordenadas por código.
+  Future<List<Promocion>> obtenerPromociones({
+    required int aparcamientoId,
+  }) async {
+    final List<dynamic> lista = await _get(
+      '/api/promociones?aparcamientoId=$aparcamientoId',
+    );
+    return lista.map((json) => Promocion.desdeJson(json)).toList();
+  }
+
+  // El backend guarda el código en mayúsculas; 409 si se repite en el
+  // aparcamiento
+  Future<Promocion> crearPromocion(DatosPromocion datos) async {
+    final json = await _post('/api/promociones', datos.aJson());
+    return Promocion.desdeJson(json);
+  }
+
+  Future<Promocion> actualizarPromocion(
+    int promocionId,
+    DatosPromocion datos,
+  ) async {
+    final json = await _put('/api/promociones/$promocionId', datos.aJson());
+    return Promocion.desdeJson(json);
+  }
+
+  // RF-19: activar o desactivar sin eliminarla
+  Future<Promocion> cambiarActivaPromocion(int promocionId, bool activa) async {
+    final json = await _patch(
+      '/api/promociones/$promocionId/${activa ? 'activar' : 'desactivar'}',
+    );
+    return Promocion.desdeJson(json);
+  }
+
+  // El contrato guarda el precio con el descuento ya aplicado, sin enlace a
+  // la promoción: borrarla no cambia los contratos que la usaron
+  Future<void> eliminarPromocion(int promocionId) async {
+    await _delete('/api/promociones/$promocionId');
   }
 
   // ---- Plazas ----

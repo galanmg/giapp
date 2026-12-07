@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../servicios/api_excepcion.dart';
+import '../../servicios/formato.dart';
 
 // Piezas comunes de los formularios: validadores con las mismas reglas que
 // los DTO del backend, y un campo de texto que muestra el error del servidor.
@@ -37,6 +38,24 @@ String? validarPassword(String? texto) {
 
   return null;
 }
+
+// Como @DecimalMin("0.00") y @Digits(integer = 6, fraction = 2) de los
+// precios. Admite coma o punto decimal. Sin «obligatorio», vacío es válido.
+String? validarPrecio(String? texto, {String? obligatorio}) {
+  final precio = texto?.trim() ?? '';
+
+  if (precio.isEmpty) return obligatorio;
+  if (precio.startsWith('-')) return 'El precio no puede ser negativo';
+
+  if (!RegExp(r'^\d{1,6}([.,]\d{1,2})?$').hasMatch(precio)) {
+    return 'El precio admite como máximo 6 cifras enteras y 2 decimales';
+  }
+
+  return null;
+}
+
+// El precio de un campo ya validado con validarPrecio, para enviarlo
+num leerPrecio(String texto) => num.parse(texto.trim().replaceAll(',', '.'));
 
 // Como @NotNull con @Min y @Max: un número entero, con signo si min lo permite
 String? validarEntero(
@@ -119,6 +138,60 @@ class CampoTexto extends StatelessWidget {
         forceErrorText: errorServidor,
         onChanged: alCambiar == null ? null : (_) => alCambiar!(),
         onFieldSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
+      ),
+    );
+  }
+}
+
+// ---- Campo de fecha ----
+
+// Muestra la fecha en dd/MM/yyyy y abre el calendario al pulsarlo
+class CampoFecha extends StatelessWidget {
+  final String etiqueta;
+  final DateTime valor;
+  final ValueChanged<DateTime> alCambiar;
+  final String? errorServidor;
+  final String? ayuda;
+
+  const CampoFecha({
+    super.key,
+    required this.etiqueta,
+    required this.valor,
+    required this.alCambiar,
+    this.errorServidor,
+    this.ayuda,
+  });
+
+  Future<void> _elegir(BuildContext context) async {
+    final elegida = await showDatePicker(
+      context: context,
+      initialDate: valor,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035, 12, 31),
+      helpText: etiqueta,
+    );
+
+    if (elegida != null) alCambiar(elegida);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: InkWell(
+        onTap: () => _elegir(context),
+        borderRadius: BorderRadius.circular(4),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: etiqueta,
+            helperText: ayuda,
+            helperMaxLines: 2,
+            border: const OutlineInputBorder(),
+            suffixIcon: const Icon(Icons.calendar_today),
+            errorText: errorServidor,
+          ),
+          child: Text(formatearFecha(valor)),
+        ),
       ),
     );
   }
