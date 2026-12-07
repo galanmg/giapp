@@ -37,7 +37,7 @@ libre aunque queden fuera de secuencia dentro de su tabla. Los diagramas de
 
 | Nº | Requisito |
 |---|---|
-| RF-10 | El gestor podrá dar de alta un aparcamiento indicando nombre, dirección y número de plantas. |
+| RF-10 | El gestor podrá dar de alta un aparcamiento indicando su nombre, dirección y ciudad. Las plantas se crean después (RF-12). |
 | RF-11 | El gestor podrá modificar o eliminar los aparcamientos que administra. |
 | RF-12 | El gestor podrá crear plantas dentro de un aparcamiento indicando su identificador y su nivel. |
 | RF-13 | El gestor podrá crear plazas dentro de una planta indicando su número, su capacidad en medias plazas, si admite coches y cuántos enchufes tiene. |
