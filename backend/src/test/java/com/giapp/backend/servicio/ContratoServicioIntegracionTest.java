@@ -4,6 +4,7 @@ import com.giapp.backend.dto.ContratoFinalizarPeticion;
 import com.giapp.backend.dto.ContratoPeticion;
 import com.giapp.backend.dto.ContratoRespuesta;
 import com.giapp.backend.modelo.Aparcamiento;
+import com.giapp.backend.modelo.Contrato;
 import com.giapp.backend.modelo.ClienteAparcamiento;
 import com.giapp.backend.modelo.Planta;
 import com.giapp.backend.modelo.Plaza;
@@ -18,6 +19,7 @@ import com.giapp.backend.repositorio.ClienteAparcamientoRepositorio;
 import com.giapp.backend.repositorio.ContratoRepositorio;
 import com.giapp.backend.repositorio.PlantaRepositorio;
 import com.giapp.backend.repositorio.PlazaRepositorio;
+import com.giapp.backend.repositorio.ReciboRepositorio;
 import com.giapp.backend.repositorio.UsuarioRepositorio;
 import com.giapp.backend.repositorio.VehiculoRepositorio;
 import org.junit.jupiter.api.AfterEach;
@@ -65,13 +67,16 @@ class ContratoServicioIntegracionTest {
     private final PlazaRepositorio plazaRepositorio;
     private final ClienteAparcamientoRepositorio clienteAparcamientoRepositorio;
     private final VehiculoRepositorio vehiculoRepositorio;
+    private final ReciboServicio reciboServicio;
+    private final ReciboRepositorio reciboRepositorio;
 
     ContratoServicioIntegracionTest(ContratoServicio contratoServicio, ContratoRepositorio contratoRepositorio,
                                     UsuarioRepositorio usuarioRepositorio,
                                     AparcamientoRepositorio aparcamientoRepositorio,
                                     PlantaRepositorio plantaRepositorio, PlazaRepositorio plazaRepositorio,
                                     ClienteAparcamientoRepositorio clienteAparcamientoRepositorio,
-                                    VehiculoRepositorio vehiculoRepositorio) {
+                                    VehiculoRepositorio vehiculoRepositorio,
+                                    ReciboServicio reciboServicio, ReciboRepositorio reciboRepositorio) {
         this.contratoServicio = contratoServicio;
         this.contratoRepositorio = contratoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -80,6 +85,8 @@ class ContratoServicioIntegracionTest {
         this.plazaRepositorio = plazaRepositorio;
         this.clienteAparcamientoRepositorio = clienteAparcamientoRepositorio;
         this.vehiculoRepositorio = vehiculoRepositorio;
+        this.reciboServicio = reciboServicio;
+        this.reciboRepositorio = reciboRepositorio;
     }
     // Lo que crea cada prueba
     private record Escenario(Usuario gestor, Planta planta, Usuario clienteA, Usuario clienteB,
@@ -154,6 +161,30 @@ class ContratoServicioIntegracionTest {
 
         ContratoRespuesta nuevo = contratoServicio.crear(peticion(e.clienteA(), e.motoA(), segunda));
         assertEquals("ACTIVO", nuevo.estado());
+    }
+
+    @Test
+    @DisplayName("Un alta con entrada pasada emite todos sus periodos y generar no los repite (H1, H13)")
+    void altaConEntradaPasadaYGenerarSinRepetir() {
+        Escenario e = crearEscenario();
+        Plaza plaza = plazaRepositorio.save(new Plaza("G-1", 2, true, e.planta()));
+        autenticar(e.gestor());
+
+        // Relativo a hoy, para que la prueba no caduque: entrada hace cinco meses
+        LocalDate hoy = LocalDate.now();
+        LocalDate entrada = hoy.minusMonths(5).withDayOfMonth(15);
+        ContratoRespuesta respuesta = contratoServicio.crear(new ContratoPeticion(
+                entrada, Periodicidad.MENSUAL, PRECIO, e.clienteA().getId(), plaza.getId(), e.motoA().getId(), null));
+        Contrato contrato = contratoRepositorio.findById(respuesta.id()).orElseThrow();
+
+        int esperados = CalculadoraPeriodos.periodosHasta(
+                hoy, Periodicidad.MENSUAL, CalculadoraPeriodos.inicioFacturacion(entrada)).size();
+        assertEquals(esperados, reciboRepositorio.buscarPeriodosFacturados(List.of(contrato)).size(),
+                "al dar de alta se emiten todos los periodos que ya han empezado");
+
+        assertEquals(0, reciboServicio.procesarDeGestor(hoy).recibosCreados(),
+                "generar después no crea ninguno");
+        assertEquals(esperados, reciboRepositorio.buscarPeriodosFacturados(List.of(contrato)).size());
     }
 
     // ---- Preparación ----

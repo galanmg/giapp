@@ -10,12 +10,19 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 public interface ReciboRepositorio extends JpaRepository<Recibo, Long> {
 
-    // Un mismo periodo de un contrato no se cobra dos veces
-    boolean existsByContratoAndPeriodoInicio(Contrato contrato, LocalDate periodoInicio);
+    // Los periodos ya facturados de esos contratos, en una sola consulta: la generación
+    // compara en memoria en lugar de preguntar por cada periodo (H13)
+    @Query("""
+            select new com.giapp.backend.repositorio.PeriodoFacturado(r.contrato.id, r.periodoInicio)
+            from Recibo r
+            where r.contrato in :contratos
+            """)
+    List<PeriodoFacturado> buscarPeriodosFacturados(@Param("contratos") Collection<Contrato> contratos);
 
     // Recibos de los aparcamientos de un gestor, con filtros opcionales (RF-34)
     @Query("""
