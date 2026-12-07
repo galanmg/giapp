@@ -86,6 +86,13 @@ public class ContratoServicio {
                     "El vehículo no pertenece al titular del contrato");
         }
 
+        // Un vehículo solo puede ocupar una plaza: para moverlo está el cambio de plaza
+        if (contratoRepositorio.existsByVehiculoAndEstado(vehiculo, EstadoContrato.ACTIVO)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El vehículo " + vehiculo.getMatricula() + " ya tiene un contrato activo. "
+                            + "Para llevarlo a otra plaza, usa el cambio de plaza de ese contrato");
+        }
+
         // El titular tiene que ser cliente activo del aparcamiento de la plaza
         Aparcamiento aparcamiento = plaza.getPlanta().getAparcamiento();
 
