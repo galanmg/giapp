@@ -57,12 +57,13 @@ eléctricas.
 
 ```
 giapp/
+├── .github/workflows/ integración continua (backend y frontend)
 ├── CLAUDE.md          contexto y reglas para los asistentes de IA
 ├── backend/           API REST en Spring Boot
 ├── frontend/          cliente Flutter
 └── docs/
     ├── requisitos.md  requisitos funcionales y no funcionales
-    ├── uml/           casos de uso, clases y flujo de navegación
+    ├── uml/           casos de uso, clases, arquitectura, flujo de datos y navegación
     └── wireframes/    prototipo de interfaz navegable
 ```
 ## Puesta en marcha
@@ -71,6 +72,7 @@ giapp/
 
 - JDK 21
 - Docker Desktop
+- Flutter 3.47.5, para el cliente
 
 El proyecto incluye el wrapper de Maven (`mvnw`), así que no hace falta tener
 Maven instalado.
@@ -107,14 +109,43 @@ Cuando aparezca `ready for connections`, arranca la aplicación:
 mvnw spring-boot:run
 ```
 
-La API queda disponible en `http://localhost:8080`.
+La API queda disponible en `http://localhost:8080` y su documentación, en
+Swagger UI: `http://localhost:8080/swagger-ui.html`.
+
+Con la API arrancada, lanza el cliente Flutter en el navegador:
+
+```
+cd frontend
+flutter pub get
+flutter run -d chrome
+```
+
+Al arrancar con la base de datos vacía, la API carga unos datos de prueba: un
+aparcamiento con dos plantas y seis plazas, tarifas, una promoción y dos
+clientes con sus contratos y recibos. Los tres usuarios tienen la contraseña
+`giapp1234`:
+
+| Usuario | Rol |
+|---|---|
+| `gestor@giapp.com` | Gestor |
+| `laura@giapp.com` | Cliente |
+| `miguel@giapp.com` | Cliente |
+
+## Pruebas e integración continua
+
+- Backend: `mvnw test` desde `backend/`, con MySQL arrancado.
+- Frontend: `flutter analyze` y `flutter test` desde `frontend/`.
+
+Cada push a GitHub lanza el workflow de la carpeta que ha cambiado: el del
+backend compila y pasa las pruebas contra un MySQL de servicio, y el del
+frontend pasa el análisis y las pruebas de Flutter.
 
 ## Documentación
 
 | Documento | Qué contiene |
 |---|---|
-| [`docs/requisitos.md`](docs/requisitos.md) | 51 requisitos funcionales y 17 no funcionales |
-| [`docs/uml/`](docs/uml) | Diagramas de casos de uso, de clases y de navegación |
+| [`docs/requisitos.md`](docs/requisitos.md) | 56 requisitos funcionales y 18 no funcionales |
+| [`docs/uml/`](docs/uml) | Diagramas de casos de uso, de clases, de base de datos, de arquitectura, de flujo de datos y de navegación |
 | [`docs/wireframes/index.html`](docs/wireframes/index.html) | Prototipo de interfaz, navegable en el navegador |
 
 Los diagramas están escritos en PlantUML. Cada `.puml` tiene su `.png` al lado
