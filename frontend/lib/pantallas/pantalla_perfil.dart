@@ -7,14 +7,33 @@ import 'comunes/formularios.dart';
 import 'comunes/mensajes.dart';
 import 'comunes/vista_error.dart';
 
-// Sección Perfil (RF-04): los datos del usuario, que puede cambiar salvo el
-// email y el rol, y el cambio de contraseña.
-class PantallaPerfil extends StatefulWidget {
-  // Avisa a la pantalla de inicio de que el nombre ha cambiado, para que
-  // actualice su barra superior
-  final VoidCallback? alCambiarNombre;
+// Botón «Mi perfil» de la barra superior, para los dos roles. Al volver del
+// perfil llama a alVolver, para que la pantalla de inicio se repinte con el
+// nombre nuevo si ha cambiado.
+class BotonPerfil extends StatelessWidget {
+  final VoidCallback? alVolver;
 
-  const PantallaPerfil({super.key, this.alCambiarNombre});
+  const BotonPerfil({super.key, this.alVolver});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PantallaPerfil()),
+        );
+        alVolver?.call();
+      },
+      icon: const Icon(Icons.account_circle_outlined),
+      tooltip: 'Mi perfil',
+    );
+  }
+}
+
+// Perfil (RF-04): los datos del usuario, que puede cambiar salvo el email y el
+// rol, y el cambio de contraseña. Igual para el gestor y para el cliente.
+class PantallaPerfil extends StatefulWidget {
+  const PantallaPerfil({super.key});
 
   @override
   State<PantallaPerfil> createState() => _PantallaPerfilState();
@@ -31,6 +50,13 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mi perfil')),
+      body: _contenido(),
+    );
+  }
+
+  Widget _contenido() {
     return FutureBuilder<Usuario>(
       future: _perfil,
       builder: (context, snapshot) {
@@ -48,10 +74,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _FormularioDatos(
-                  usuario: snapshot.data!,
-                  alCambiarNombre: widget.alCambiarNombre,
-                ),
+                _FormularioDatos(usuario: snapshot.data!),
                 const SizedBox(height: 16),
                 const _FormularioContrasena(),
               ],
@@ -66,9 +89,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
 // Nombre, apellidos y teléfono. Email y rol se muestran, pero no se editan.
 class _FormularioDatos extends StatefulWidget {
   final Usuario usuario;
-  final VoidCallback? alCambiarNombre;
 
-  const _FormularioDatos({required this.usuario, this.alCambiarNombre});
+  const _FormularioDatos({required this.usuario});
 
   @override
   State<_FormularioDatos> createState() => _FormularioDatosState();
@@ -103,7 +125,6 @@ class _FormularioDatosState extends State<_FormularioDatos> {
       );
 
       if (!mounted) return;
-      widget.alCambiarNombre?.call();
       mostrarAviso(context, 'Datos guardados');
     } on ApiExcepcion catch (e) {
       if (!mounted) return;

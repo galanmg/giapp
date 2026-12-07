@@ -8,6 +8,7 @@ import 'comunes/vista_error.dart';
 import 'pantalla_clientes.dart';
 import 'pantalla_contratos.dart';
 import 'pantalla_plazas.dart';
+import 'pantalla_perfil.dart';
 import 'pantalla_recibos.dart';
 
 // Inicio del gestor. Primero carga sus aparcamientos: todas las secciones
@@ -118,6 +119,8 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
         // Con un solo aparcamiento no hay nada que elegir
         if (actual != null && aparcamientos.length > 1)
           _selectorAparcamiento(aparcamientos, actual),
+        // Al volver del perfil se repinta la barra, por si ha cambiado el nombre
+        BotonPerfil(alVolver: () => setState(() {})),
         const BotonCerrarSesion(),
       ],
     );
