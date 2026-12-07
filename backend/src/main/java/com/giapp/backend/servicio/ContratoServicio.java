@@ -265,8 +265,11 @@ public class ContratoServicio {
                         HttpStatus.NOT_FOUND, "No existe el usuario con id " + id));
     }
 
+    // Bloqueado, como la plaza: dos altas a la vez con el mismo vehículo no pueden
+    // comprobar las dos que no tiene contrato activo (H3). Siempre se bloquea antes el
+    // vehículo que la plaza, para que dos altas no se esperen la una a la otra.
     private Vehiculo buscarVehiculo(Long id) {
-        return vehiculoRepositorio.findById(id)
+        return vehiculoRepositorio.findBloqueadoById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "No existe el vehículo con id " + id));
     }

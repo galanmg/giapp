@@ -132,6 +132,37 @@ class ContratoServicioIntegracionTest {
     }
 
     @Test
+    @DisplayName("El mismo vehículo en dos plazas a la vez: solo se guarda un contrato (H3)")
+    void mismoVehiculoEnDosPlazasALaVez() throws Exception {
+        Escenario e = crearEscenario();
+        ExecutorService hilos = Executors.newFixedThreadPool(2);
+
+        try {
+            for (int ronda = 0; ronda < 5; ronda++) {
+                Plaza una = plazaRepositorio.save(new Plaza("D-" + ronda + "a", 2, true, e.planta()));
+                Plaza otra = plazaRepositorio.save(new Plaza("D-" + ronda + "b", 2, true, e.planta()));
+                CountDownLatch salida = new CountDownLatch(1);
+
+                Future<HttpStatus> altaA = hilos.submit(alta(e, salida, e.clienteA(), e.motoA(), una));
+                Future<HttpStatus> altaB = hilos.submit(alta(e, salida, e.clienteA(), e.motoA(), otra));
+                salida.countDown();
+
+                List<HttpStatus> resultados = List.of(altaA.get(), altaB.get());
+
+                assertEquals(1, resultados.stream().filter(HttpStatus.CREATED::equals).count(),
+                        "ronda " + ronda + ": solo una de las dos altas puede guardarse");
+                assertEquals(1, resultados.stream().filter(HttpStatus.CONFLICT::equals).count(),
+                        "ronda " + ronda + ": la otra tiene que dar 409");
+
+                finalizarActivosDe(e, una);
+                finalizarActivosDe(e, otra);
+            }
+        } finally {
+            hilos.shutdownNow();
+        }
+    }
+
+    @Test
     @DisplayName("Un vehículo con un contrato activo no puede tener otro en otra plaza (H3)")
     void unVehiculoSoloTieneUnContratoActivo() {
         Escenario e = crearEscenario();
