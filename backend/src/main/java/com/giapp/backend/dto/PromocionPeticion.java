@@ -1,5 +1,6 @@
 package com.giapp.backend.dto;
 
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -19,7 +20,9 @@ public record PromocionPeticion(
         @Max(value = 100, message = "El descuento máximo es del 100 %")
         Integer porcentajeDescuento,
 
+        // Una promoción nueva o modificada no puede nacer caducada
         @NotNull(message = "La fecha de caducidad es obligatoria")
+        @FutureOrPresent(message = "La fecha de caducidad no puede ser anterior a hoy")
         LocalDate fechaCaducidad,
 
         @NotNull(message = "Hay que indicar el aparcamiento")

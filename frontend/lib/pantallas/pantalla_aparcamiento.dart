@@ -788,10 +788,26 @@ class _DialogoPromocionState extends State<_DialogoPromocion>
       DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
 
   @override
-  Set<String> get camposDelFormulario => {'codigo', 'porcentajeDescuento'};
+  Set<String> get camposDelFormulario => {
+    'codigo',
+    'porcentajeDescuento',
+    'fechaCaducidad',
+  };
 
   void _guardar() {
     final promocion = widget.promocion;
+
+    // Como @FutureOrPresent de PromocionPeticion: no puede nacer caducada. Al
+    // modificar una promoción ya caducada, hay que darle una fecha nueva.
+    final ahora = DateTime.now();
+    if (_caducidad.isBefore(DateTime(ahora.year, ahora.month, ahora.day))) {
+      setState(() {
+        erroresServidor = {
+          'fechaCaducidad': 'La fecha de caducidad no puede ser anterior a hoy',
+        };
+      });
+      return;
+    }
 
     enviar(() {
       // Solo se llega aquí si el formulario es válido
@@ -857,7 +873,12 @@ class _DialogoPromocionState extends State<_DialogoPromocion>
           etiqueta: 'Caduca el',
           ayuda: 'Se puede aplicar a contratos que empiecen ese día o antes',
           valor: _caducidad,
-          alCambiar: (fecha) => setState(() => _caducidad = fecha),
+          primeraFecha: DateTime.now(),
+          errorServidor: erroresServidor['fechaCaducidad'],
+          alCambiar: (fecha) {
+            olvidarErrorServidor('fechaCaducidad');
+            setState(() => _caducidad = fecha);
+          },
         ),
       ],
     );

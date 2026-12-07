@@ -153,6 +153,10 @@ class CampoFecha extends StatelessWidget {
   final String? errorServidor;
   final String? ayuda;
 
+  // La fecha más temprana que ofrece el calendario. Si el valor actual es anterior,
+  // manda el valor: el calendario no admite abrirse en una fecha que no se puede elegir.
+  final DateTime? primeraFecha;
+
   const CampoFecha({
     super.key,
     required this.etiqueta,
@@ -160,18 +164,24 @@ class CampoFecha extends StatelessWidget {
     required this.alCambiar,
     this.errorServidor,
     this.ayuda,
+    this.primeraFecha,
   });
 
   Future<void> _elegir(BuildContext context) async {
     final elegida = await showDatePicker(
       context: context,
       initialDate: valor,
-      firstDate: DateTime(2020),
+      firstDate: _primeraFecha(),
       lastDate: DateTime(2035, 12, 31),
       helpText: etiqueta,
     );
 
     if (elegida != null) alCambiar(elegida);
+  }
+
+  DateTime _primeraFecha() {
+    final primera = primeraFecha ?? DateTime(2020);
+    return valor.isBefore(primera) ? valor : primera;
   }
 
   @override
