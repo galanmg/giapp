@@ -1,0 +1,71 @@
+@startuml diagrama-flujo-datos
+' GIAPP - Flujo de datos entre capas: alta de un contrato (Entrega 4)
+' Autor: Andres Moreno
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Gestor" as gestor
+box "Flutter" #F3F8FF
+  participant "PantallaNuevoContrato" as pantalla
+  participant "ApiServicio" as api
+  participant "PantallaContratos" as lista
+end box
+box "Spring Boot" #F5FFF3
+  participant "JwtFiltro" as filtro
+  participant "ContratoControlador" as controlador
+  participant "ContratoServicio\n@Transactional" as servicio
+  participant "Plaza.admite()" as admite
+  participant "ReciboServicio" as recibos
+  participant "ManejadorErrores" as errores
+end box
+database "MySQL" as bd
+
+gestor -> pantalla : elige cliente, vehiculo y plaza\ny pulsa "Crear contrato"
+pantalla -> pantalla : valida el formulario\n(campos obligatorios, precio)
+pantalla -> api : crearContrato(DatosContrato)
+api -> filtro : POST /api/contratos\nAuthorization: Bearer <JWT>\n{fechaInicio, periodicidad, titularId,\n plazaId, vehiculoId, codigoPromocion}
+filtro -> bd : SELECT usuario por email del token
+bd --> filtro : usuario activo, rol GESTOR
+filtro -> controlador : /api/contratos/** solo para GESTOR
+controlador -> controlador : @Valid ContratoPeticion\n(400 si falta un dato)
+controlador -> servicio : crear(peticion)
+servicio -> bd : SELECT titular, vehiculo y plaza
+note right of servicio
+  La plaza tiene que ser de un
+  aparcamiento del gestor (403 si no)
+  y el titular, cliente activo de ese
+  aparcamiento (409 si no)
+end note
+servicio -> bd : SELECT contratos activos de la plaza
+bd --> servicio : medias plazas ocupadas
+servicio -> admite : admite(tipo del vehiculo, ocupadas)
+
+alt cabe
+  admite --> servicio : true
+  servicio -> bd : SELECT tarifa vigente\n(si no se indica precio)
+  servicio -> bd : INSERT contrato (ACTIVO)
+  servicio -> recibos : emitirPrimero(contrato)
+  recibos -> recibos : CalculadoraPeriodos.primerPeriodo()\nmeses completos hasta el cierre\ndel periodo natural
+  recibos -> bd : INSERT recibo (PENDIENTE,\nimporte = precio x meses,\nvence a los 10 dias)
+  servicio -> bd : COMMIT
+  servicio --> controlador : ContratoRespuesta
+  controlador --> api : 201 Created + JSON del contrato
+  api --> pantalla : Contrato.desdeJson(...)
+  pantalla --> lista : cierra la pantalla con el contrato
+  lista -> api : GET /api/contratos?aparcamientoId=...
+  api --> lista : lista actualizada
+  lista --> gestor : aviso "Contrato creado en la plaza ...\nTambien se ha generado su primer recibo"
+else no cabe (Peugeot 208 en S1-02, con la moto ya dentro)
+  admite --> servicio : false
+  servicio -> servicio : lanza ResponseStatusException 409
+  servicio -> bd : ROLLBACK (no se guarda nada)
+  servicio --> errores : excepcion
+  errores --> api : 409 Conflict\n{fecha, estado: 409, error: "Conflict",\n mensaje: "La plaza S1-02 no admite este vehiculo.\n Capacidad: 2 medias plazas, ocupadas: 1,\n solicitadas: 2", ruta, errores: []}
+  api -> api : lanza ApiExcepcion(409, mensaje)
+  api --> pantalla : ApiExcepcion
+  pantalla --> gestor : dialogo "No se ha podido crear el contrato"\ncon el mensaje del servidor;\nel formulario sigue relleno
+end
+
+@enduml
