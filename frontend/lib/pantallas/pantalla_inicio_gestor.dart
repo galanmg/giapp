@@ -24,6 +24,9 @@ class PantallaInicioGestor extends StatefulWidget {
   State<PantallaInicioGestor> createState() => _PantallaInicioGestorState();
 }
 
+// Posición de la sección Aparcamiento en la lista de secciones
+const _seccionAparcamiento = 4;
+
 class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
   late Future<List<Aparcamiento>> _aparcamientos = api.obtenerAparcamientos();
   int _indice = 0;
@@ -51,8 +54,14 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
     final creado = await mostrarDialogoAparcamiento(context);
 
     if (creado == null || !mounted) return;
+    // Un aparcamiento nuevo no tiene plantas: se abre la sección donde se crean
+    _indice = _seccionAparcamiento;
     _alCambiarAparcamientos(creado);
-    mostrarAviso(context, 'Aparcamiento ${creado.nombre} creado');
+    mostrarAviso(
+      context,
+      'Aparcamiento ${creado.nombre} creado. Añade sus plantas y después, en '
+      'Plazas, sus plazas',
+    );
   }
 
   @override
@@ -116,16 +125,19 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
             Seccion(
               icono: Icons.grid_view,
               etiqueta: 'Plazas',
+              conBotonFlotante: true,
               construir: () => PantallaPlazas(aparcamiento: actual),
             ),
             Seccion(
               icono: Icons.people,
               etiqueta: 'Clientes',
+              conBotonFlotante: true,
               construir: () => PantallaClientes(aparcamiento: actual),
             ),
             Seccion(
               icono: Icons.description,
               etiqueta: 'Contratos',
+              conBotonFlotante: true,
               construir: () => PantallaContratos(aparcamiento: actual),
             ),
             Seccion(

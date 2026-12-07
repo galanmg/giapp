@@ -6,10 +6,18 @@ class Seccion {
   final String etiqueta;
   final Widget Function() construir;
 
+  // true si la sección tiene su propio Scaffold con un botón flotante. Flutter
+  // muestra los avisos (SnackBar) solo en el Scaffold de fuera, el de la
+  // pantalla de inicio, y el aviso tapaba el botón flotante durante 4 segundos.
+  // Con su propio ScaffoldMessenger, los avisos de la sección salen en su
+  // Scaffold, que sube el botón por encima del aviso.
+  final bool conBotonFlotante;
+
   const Seccion({
     required this.icono,
     required this.etiqueta,
     required this.construir,
+    this.conBotonFlotante = false,
   });
 }
 
@@ -39,9 +47,19 @@ class NavegacionAdaptable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // El aviso de la sección anterior ya no viene a cuento en la nueva, y podría
+    // tapar su botón flotante
+    void cambiar(int nuevo) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      alCambiar(nuevo);
+    }
+
+    final seccion = secciones[indice];
     final contenido = KeyedSubtree(
       key: claveContenido,
-      child: secciones[indice].construir(),
+      child: seccion.conBotonFlotante
+          ? ScaffoldMessenger(child: seccion.construir())
+          : seccion.construir(),
     );
 
     return LayoutBuilder(
@@ -55,7 +73,7 @@ class NavegacionAdaptable extends StatelessWidget {
               children: [
                 NavigationRail(
                   selectedIndex: indice,
-                  onDestinationSelected: alCambiar,
+                  onDestinationSelected: cambiar,
                   labelType: NavigationRailLabelType.all,
                   destinations: [
                     for (final seccion in secciones)
@@ -77,7 +95,7 @@ class NavegacionAdaptable extends StatelessWidget {
           body: contenido,
           bottomNavigationBar: NavigationBar(
             selectedIndex: indice,
-            onDestinationSelected: alCambiar,
+            onDestinationSelected: cambiar,
             destinations: [
               for (final seccion in secciones)
                 NavigationDestination(

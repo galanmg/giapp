@@ -48,6 +48,7 @@ class _PantallaInicioClienteState extends State<PantallaInicioCliente> {
         Seccion(
           icono: Icons.directions_car,
           etiqueta: 'Mis vehículos',
+          conBotonFlotante: true,
           construir: () => const PantallaMisVehiculos(),
         ),
       ],
