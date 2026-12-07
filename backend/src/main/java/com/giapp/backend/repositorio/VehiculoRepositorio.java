@@ -9,9 +9,4 @@ import java.util.List;
 public interface VehiculoRepositorio extends JpaRepository<Vehiculo, Long> {
 
     List<Vehiculo> findByPropietarioOrderByMatriculaAsc(Usuario propietario);
-
-    // La matrícula es única por propietario
-    boolean existsByPropietarioAndMatricula(Usuario propietario, String matricula);
-
-    boolean existsByPropietarioAndMatriculaAndIdNot(Usuario propietario, String matricula, Long id);
 }

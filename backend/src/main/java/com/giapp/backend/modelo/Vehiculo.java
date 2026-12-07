@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.Locale;
+
 // La matrícula es única por propietario, no global: un coche vendido puede
 // registrarlo su nuevo dueño aunque siga en la cuenta del anterior.
 @Entity
@@ -48,5 +50,15 @@ public class Vehiculo {
         this.modelo = modelo;
         this.tipo = tipo;
         this.propietario = propietario;
+    }
+
+    // Dos matrículas son la misma aunque una lleve espacios o guiones y la otra no:
+    // «CR 3450 X», «CR3450X» y «cr-3450-x». La matrícula se guarda como se escribe.
+    public boolean tieneMatricula(String otra) {
+        return clave(matricula).equals(clave(otra));
+    }
+
+    private static String clave(String matricula) {
+        return matricula.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
     }
 }
