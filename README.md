@@ -120,6 +120,25 @@ flutter pub get
 flutter run -d chrome
 ```
 
+Para el emulador de Android, crea antes un dispositivo virtual en Android Studio
+(*Device Manager*) y arráncalo. Después, desde `frontend/`:
+
+```
+flutter run
+```
+
+La aplicación busca la API en `http://10.0.2.2:8080` en Android, que es como el
+emulador ve el ordenador, y en `http://localhost:8080` en el navegador. Para
+otra dirección, se indica al compilar:
+
+```
+flutter run --dart-define=API_URL=http://192.168.1.50:8080
+```
+
+Android solo permite `http` sin cifrar hacia `10.0.2.2` y `localhost`
+(`android/app/src/main/res/xml/network_security_config.xml`): cualquier otra
+dirección tiene que ser `https`.
+
 Al arrancar con la base de datos vacía, la API carga unos datos de prueba: un
 aparcamiento con dos plantas y seis plazas, tarifas, una promoción y dos
 clientes con sus contratos y recibos. Los tres usuarios tienen la contraseña
