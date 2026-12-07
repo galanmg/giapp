@@ -32,6 +32,12 @@ class Aparcamiento {
   - ciudad : String
 }
 
+class ClienteAparcamiento {
+  - id : Long
+  - fechaAlta : LocalDate
+  - activo : boolean
+}
+
 class Planta {
   - id : Long
   - identificador : String
@@ -44,8 +50,8 @@ class Plaza {
   - capacidad : int
   - admiteCoche : boolean
   - estado : EstadoPlaza
-  + capacidadOcupada() : int
-  + admite(v : Vehiculo) : boolean
+  + admite(tipo : TipoVehiculo, mediasOcupadas : int) : boolean
+  + situacion(mediasOcupadas : int) : String
 }
 
 class Enchufe #C8C8C8 {
@@ -79,6 +85,8 @@ class Promocion {
   - porcentajeDescuento : int
   - fechaCaducidad : LocalDate
   - activa : boolean
+  + esValidaEn(fecha : LocalDate) : boolean
+  + aplicarA(precio : BigDecimal) : BigDecimal
 }
 
 class Contrato {
@@ -90,6 +98,7 @@ class Contrato {
   - provisionElectrica : BigDecimal
   - estado : EstadoContrato
   + ocupacion() : int
+  + inicioFacturacion() : LocalDate
 }
 
 class Recibo {
@@ -104,7 +113,9 @@ class Recibo {
   - fechaEmision : LocalDate
   - fechaVencimiento : LocalDate
   - fechaPago : LocalDate
+  - formaPago : FormaPago
   - estado : EstadoRecibo
+  + {static} calcularImporte(precioMensual : BigDecimal, meses : int) : BigDecimal
 }
 
 class RegistroAcceso {
@@ -116,6 +127,8 @@ class RegistroAcceso {
 Usuario "1" -- "0..*" Aparcamiento : gestiona >
 Usuario "1" -- "0..*" Vehiculo : posee >
 Usuario "1" -- "0..*" Contrato : titular de >
+Usuario "1" -- "0..*" ClienteAparcamiento : cliente en >
+Aparcamiento "1" -- "0..*" ClienteAparcamiento
 
 Aparcamiento "1" *-- "1..*" Planta
 Aparcamiento "1" *-- "1..*" TarifaAlquiler

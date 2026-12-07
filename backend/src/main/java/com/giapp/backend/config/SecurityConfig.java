@@ -1,6 +1,5 @@
 package com.giapp.backend.config;
 
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,9 +21,12 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtFiltro jwtFiltro;
+    private final ManejadorErroresSeguridad manejadorErroresSeguridad;
 
-    public SecurityConfig(JwtFiltro jwtFiltro) {
+    public SecurityConfig(JwtFiltro jwtFiltro,
+                          ManejadorErroresSeguridad manejadorErroresSeguridad) {
         this.jwtFiltro = jwtFiltro;
+        this.manejadorErroresSeguridad = manejadorErroresSeguridad;
     }
 
     @Bean
@@ -40,15 +42,23 @@ public class SecurityConfig {
                 .sessionManagement(sesion -> sesion
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(excepciones -> excepciones
-                        .authenticationEntryPoint((peticion, respuesta, error) ->
-                                respuesta.sendError(HttpServletResponse.SC_UNAUTHORIZED,
-                                        "Hace falta autenticarse")))
+                        .authenticationEntryPoint(manejadorErroresSeguridad)
+                        .accessDeniedHandler(manejadorErroresSeguridad))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/aparcamientos/**", "/api/plazas/**").authenticated()
-                        .requestMatchers("/api/aparcamientos/**", "/api/plazas/**").hasRole("GESTOR")
+                        .requestMatchers(HttpMethod.GET, "/api/perfil/vehiculos/**").authenticated()
+                        .requestMatchers("/api/perfil/vehiculos/**").hasRole("CLIENTE")
+                        .requestMatchers("/api/perfil/**").authenticated()
+                        .requestMatchers("/api/vehiculos/**").hasRole("GESTOR")
+                        .requestMatchers("/api/clientes/**").hasRole("GESTOR")
+                        .requestMatchers("/api/aparcamientos/**").hasRole("GESTOR")
+                        .requestMatchers("/api/plantas/**").hasRole("GESTOR")
+                        .requestMatchers("/api/tarifas/**").hasRole("GESTOR")
+                        .requestMatchers("/api/recibos/**").hasRole("GESTOR")
+                        .requestMatchers("/api/promociones/**").hasRole("GESTOR")
+                        .requestMatchers("/api/plazas/**").hasRole("GESTOR")
                         .requestMatchers("/api/contratos/**").hasRole("GESTOR")
                         .anyRequest().authenticated()
                 )
@@ -62,7 +72,7 @@ public class SecurityConfig {
         CorsConfiguration configuracion = new CorsConfiguration();
 
         configuracion.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
-        configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuracion.setAllowedHeaders(List.of("*"));
 
         UrlBasedCorsConfigurationSource fuente = new UrlBasedCorsConfigurationSource();

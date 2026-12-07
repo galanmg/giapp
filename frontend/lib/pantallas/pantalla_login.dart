@@ -1,23 +1,32 @@
 import 'package:flutter/material.dart';
 
 import '../servicios/api_servicio.dart';
-import 'pantalla_plazas.dart';
+import 'comunes/mensajes.dart';
+import 'pantalla_inicio_cliente.dart';
+import 'pantalla_inicio_gestor.dart';
+import 'pantalla_registro.dart';
 
 class PantallaLogin extends StatefulWidget {
-  const PantallaLogin({super.key});
+  // Mensaje que se muestra al llegar, por ejemplo cuando ha caducado la sesión
+  final String? aviso;
+
+  const PantallaLogin({super.key, this.aviso});
 
   @override
   State<PantallaLogin> createState() => _PantallaLoginState();
 }
 
 class _PantallaLoginState extends State<PantallaLogin> {
-  final _emailControlador = TextEditingController(text: 'gestor@giapp.com');
-  final _passwordControlador = TextEditingController(text: 'giapp1234');
+  final _emailControlador = TextEditingController();
+  final _passwordControlador = TextEditingController();
 
   bool _cargando = false;
-  String? _error;
+  late String? _error = widget.aviso;
 
   Future<void> _entrar() async {
+    // Intro en el campo de la contraseña también llega aquí
+    if (_cargando) return;
+
     setState(() {
       _cargando = true;
       _error = null;
@@ -27,16 +36,39 @@ class _PantallaLoginState extends State<PantallaLogin> {
       await api.login(_emailControlador.text.trim(), _passwordControlador.text);
 
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const PantallaPlazas()),
-      );
+
+      // Cada rol a su pantalla de inicio
+      final Widget inicio = api.esGestor
+          ? const PantallaInicioGestor()
+          : const PantallaInicioCliente();
+
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => inicio));
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      // El mensaje viene del servidor: credenciales incorrectas, cuenta desactivada...
+      setState(() => _error = mensajeDeError(e));
     } finally {
       if (mounted) {
         setState(() => _cargando = false);
       }
     }
+  }
+
+  // El registro devuelve el email de la cuenta nueva, o null si se vuelve atrás
+  Future<void> _irARegistro() async {
+    final email = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const PantallaRegistro()));
+
+    if (email == null || !mounted) return;
+
+    setState(() {
+      _emailControlador.text = email;
+      _passwordControlador.clear();
+      _error = null;
+    });
+
+    mostrarAviso(context, 'Cuenta creada. Ya puedes entrar.');
   }
 
   @override
@@ -105,9 +137,16 @@ class _PantallaLoginState extends State<PantallaLogin> {
                   Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ],
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: _cargando ? null : _irARegistro,
+                  child: const Text('¿No tienes cuenta? Regístrate'),
+                ),
               ],
             ),
           ),

@@ -5,6 +5,8 @@ public record UsuarioRespuesta(
         String nombre,
         String apellidos,
         String email,
-        String rol
+        String telefono,
+        String rol,
+        boolean activo
 ) {
 }

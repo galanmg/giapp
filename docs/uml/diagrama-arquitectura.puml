@@ -1,5 +1,5 @@
 @startuml diagrama-arquitectura
-' GIAPP - Arquitectura de la aplicacion
+' GIAPP - Arquitectura de la aplicacion (Entrega 4)
 ' Autor: Andres Moreno
 
 skinparam componentStyle rectangle
@@ -9,49 +9,76 @@ skinparam linetype ortho
 actor "Gestor" as gestor
 actor "Cliente" as cliente
 
-package "Frontend - Flutter 3 (web y Android)" {
-  component "Pantallas\nlogin / plazas" as pantallas
-  component "Modelos\nPlaza" as modelos
-  component "ApiServicio\npaquete http + token JWT" as apiservicio
+package "Frontend - Flutter 3 (web/PWA y Android)" {
+  component "Pantallas del gestor\nPlazas, Clientes, Contratos,\nRecibos, Aparcamiento" as pantallasGestor
+  component "Pantallas del cliente\nMis contratos, Mis recibos,\nMis vehiculos" as pantallasCliente
+  component "Pantallas comunes\nacceso, registro, perfil" as pantallasComunes
+  component "Piezas comunes\nnavegacion adaptable, formularios,\ndialogos, avisos de error" as comunes
+  component "Modelos\nAparcamiento, Planta, Plaza, Usuario,\nVehiculo, Contrato, Recibo,\nTarifa, Promocion" as modelos
+  component "ApiServicio\npaquete http + token JWT\nApiExcepcion (401, 403, 409...)" as apiservicio
 }
 
-package "Backend - Spring Boot 4 / Java 21" {
+package "Backend - Spring Boot 4.1 / Java 21" {
   component "JwtFiltro\nSpring Security 7" as filtro
-  component "Controladores REST\n/api/auth, /api/aparcamientos,\n/api/plazas, /api/contratos" as controladores
-  component "DTO\npeticiones y respuestas" as dto
-  component "Servicios\nreglas de negocio" as servicios
+  component "Controladores REST\n/api/auth, /api/perfil/**,\n/api/aparcamientos, /api/plantas, /api/plazas,\n/api/clientes, /api/vehiculos,\n/api/tarifas, /api/promociones,\n/api/contratos, /api/recibos" as controladores
+  component "ManejadorErrores\nerrores en JSON y en espanol" as errores
+  component "DTO\npeticiones y respuestas (records)" as dto
+  component "Servicios\nreglas de negocio y transacciones" as servicios
+  component "CalculadoraPeriodos\nperiodos de facturacion" as calculadora
+  component "FacturacionProgramada\ncada dia a las 6:00" as programada
   component "Repositorios\nSpring Data JPA" as repositorios
   component "Modelo\nentidades JPA" as modelo
+  component "Swagger UI\nspringdoc-openapi" as swagger
 }
 
 database "MySQL 8.4\ncontenedor Docker" as bd
 
-gestor --> pantallas
-cliente --> pantallas
+package "GitHub Actions" {
+  component "backend.yml\ncompila y pasa las pruebas\ncontra un MySQL de servicio" as ciBackend
+  component "frontend.yml\nflutter analyze\ny flutter test" as ciFrontend
+}
 
-pantallas --> apiservicio
+gestor --> pantallasGestor
+cliente --> pantallasCliente
+gestor --> pantallasComunes
+cliente --> pantallasComunes
+
+pantallasGestor --> apiservicio
+pantallasCliente --> apiservicio
+pantallasComunes --> apiservicio
+pantallasGestor ..> comunes
+pantallasCliente ..> comunes
 apiservicio ..> modelos : construye
 
 apiservicio --> filtro : HTTP / JSON\nAuthorization: Bearer <JWT>
 
-filtro --> controladores : si el token es valido
+filtro --> controladores : si el token es valido\ny el rol tiene permiso
 controladores ..> dto
 controladores --> servicios
+controladores ..> errores : excepciones
+servicios --> calculadora
+programada --> servicios
 servicios --> repositorios
 servicios ..> modelo
 repositorios --> bd : JDBC / Hibernate
+swagger ..> controladores : documenta
+
+ciBackend ..> controladores : en cada push\na backend/
+ciFrontend ..> apiservicio : en cada push\na frontend/
 
 note right of filtro
   Valida la firma del token,
   comprueba que el usuario sigue activo
-  y carga su rol en el contexto
+  y carga su rol en el contexto.
+  Cada ruta tiene su regla por rol.
 end note
 
 note right of servicios
   Aqui viven las reglas:
-  capacidad en medias plazas,
-  periodos de facturacion,
-  validacion de roles
+  capacidad en medias plazas (Plaza.admite),
+  cada gestor solo ve sus aparcamientos,
+  primer recibo al crear el contrato,
+  impagados y generacion sin duplicados
 end note
 
 @enduml
