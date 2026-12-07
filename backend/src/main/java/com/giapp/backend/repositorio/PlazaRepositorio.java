@@ -14,6 +14,11 @@ import java.util.Optional;
 
 public interface PlazaRepositorio extends JpaRepository<Plaza, Long> {
 
+    // El número de una plaza es único dentro de su planta
+    boolean existsByPlantaAndNumero(Planta planta, String numero);
+
+    boolean existsByPlantaAndNumeroAndIdNot(Planta planta, String numero, Long id);
+
     List<Plaza> findByPlantaOrderByNumeroAsc(Planta planta);
 
     List<Plaza> findByPlantaAparcamientoOrderByPlantaNivelAscNumeroAsc(Aparcamiento aparcamiento);

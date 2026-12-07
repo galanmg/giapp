@@ -138,6 +138,13 @@ public class VehiculoServicio {
                             + " porque tiene un contrato activo. Finaliza antes el contrato");
         }
 
+        // Los contratos anteriores guardan el vehículo: se conserva para el histórico
+        if (contratoRepositorio.existsByVehiculo(vehiculo)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede eliminar el vehículo " + vehiculo.getMatricula()
+                            + " porque tiene contratos anteriores: se conserva para su histórico");
+        }
+
         vehiculoRepositorio.delete(vehiculo);
     }
 

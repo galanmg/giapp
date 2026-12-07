@@ -89,6 +89,7 @@ public class PlazaServicio {
     public PlazaRespuesta crear(PlazaPeticion peticion) {
         comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
         Planta planta = plantaServicio.buscarPropia(peticion.plantaId());
+        comprobarNumeroLibre(planta, peticion.numero(), null);
 
         Plaza plaza = new Plaza(
                 peticion.numero(), peticion.capacidad(), peticion.admiteCoche(), planta);
@@ -174,10 +175,13 @@ public class PlazaServicio {
                             + "no se le puede quitar que admita coches");
         }
 
+        Planta planta = plantaServicio.buscarPropia(peticion.plantaId());
+        comprobarNumeroLibre(planta, peticion.numero(), plaza.getId());
+
         plaza.setNumero(peticion.numero());
         plaza.setCapacidad(peticion.capacidad());
         plaza.setAdmiteCoche(peticion.admiteCoche());
-        plaza.setPlanta(plantaServicio.buscarPropia(peticion.plantaId()));
+        plaza.setPlanta(planta);
 
         return aRespuesta(plaza, ocupadas);
     }
@@ -243,6 +247,19 @@ public class PlazaServicio {
     }
 
     // Métodos internos
+
+    // Un número repetido en la planta: 409 con un mensaje claro, en lugar del genérico
+    // de la clave única. idExcluido es la plaza que se modifica, o null en un alta.
+    private void comprobarNumeroLibre(Planta planta, String numero, Long idExcluido) {
+        boolean repetido = idExcluido == null
+                ? plazaRepositorio.existsByPlantaAndNumero(planta, numero)
+                : plazaRepositorio.existsByPlantaAndNumeroAndIdNot(planta, numero, idExcluido);
+
+        if (repetido) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya existe la plaza " + numero + " en la planta " + planta.getIdentificador());
+        }
+    }
 
     // La regla está en la entidad, Plaza.configuracionValida() (H5)
     private void comprobarConfiguracion(int capacidad, boolean admiteCoche) {

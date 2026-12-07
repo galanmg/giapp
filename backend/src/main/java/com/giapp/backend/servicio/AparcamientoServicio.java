@@ -5,11 +5,16 @@ import com.giapp.backend.dto.AparcamientoRespuesta;
 import com.giapp.backend.modelo.Aparcamiento;
 import com.giapp.backend.modelo.Usuario;
 import com.giapp.backend.repositorio.AparcamientoRepositorio;
+import com.giapp.backend.repositorio.ClienteAparcamientoRepositorio;
+import com.giapp.backend.repositorio.PlantaRepositorio;
+import com.giapp.backend.repositorio.PromocionRepositorio;
+import com.giapp.backend.repositorio.TarifaAlquilerRepositorio;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -17,11 +22,23 @@ public class AparcamientoServicio {
 
     private final AparcamientoRepositorio aparcamientoRepositorio;
     private final UsuarioActualServicio usuarioActualServicio;
+    private final PlantaRepositorio plantaRepositorio;
+    private final ClienteAparcamientoRepositorio clienteAparcamientoRepositorio;
+    private final TarifaAlquilerRepositorio tarifaAlquilerRepositorio;
+    private final PromocionRepositorio promocionRepositorio;
 
     public AparcamientoServicio(AparcamientoRepositorio aparcamientoRepositorio,
-                                UsuarioActualServicio usuarioActualServicio) {
+                                UsuarioActualServicio usuarioActualServicio,
+                                PlantaRepositorio plantaRepositorio,
+                                ClienteAparcamientoRepositorio clienteAparcamientoRepositorio,
+                                TarifaAlquilerRepositorio tarifaAlquilerRepositorio,
+                                PromocionRepositorio promocionRepositorio) {
         this.aparcamientoRepositorio = aparcamientoRepositorio;
         this.usuarioActualServicio = usuarioActualServicio;
+        this.plantaRepositorio = plantaRepositorio;
+        this.clienteAparcamientoRepositorio = clienteAparcamientoRepositorio;
+        this.tarifaAlquilerRepositorio = tarifaAlquilerRepositorio;
+        this.promocionRepositorio = promocionRepositorio;
     }
 
     // Solo los aparcamientos del gestor autenticado (RNF-16)
@@ -60,8 +77,24 @@ public class AparcamientoServicio {
     }
 
     @Transactional
+    // Solo un aparcamiento vacío: si tiene datos, el 409 dice cuáles (en lugar del
+    // mensaje genérico de las claves ajenas de la base de datos)
     public void eliminar(Long id) {
-        aparcamientoRepositorio.delete(buscarPropio(id));
+        Aparcamiento aparcamiento = buscarPropio(id);
+        List<String> tiene = new ArrayList<>();
+
+        if (plantaRepositorio.existsByAparcamiento(aparcamiento)) tiene.add("plantas");
+        if (clienteAparcamientoRepositorio.existsByAparcamiento(aparcamiento)) tiene.add("clientes");
+        if (tarifaAlquilerRepositorio.existsByAparcamiento(aparcamiento)) tiene.add("tarifas");
+        if (promocionRepositorio.existsByAparcamiento(aparcamiento)) tiene.add("promociones");
+
+        if (!tiene.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede eliminar el aparcamiento " + aparcamiento.getNombre()
+                            + " porque tiene " + String.join(", ", tiene) + ". Elimínalos antes");
+        }
+
+        aparcamientoRepositorio.delete(aparcamiento);
     }
 
     // 404 si no existe; 403 si existe pero lo administra otro gestor.

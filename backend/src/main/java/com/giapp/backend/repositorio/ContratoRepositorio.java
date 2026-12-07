@@ -15,6 +15,9 @@ import java.util.List;
 
 public interface ContratoRepositorio extends JpaRepository<Contrato, Long> {
 
+    // Un vehículo que ha tenido contratos no se borra: se conserva su histórico
+    boolean existsByVehiculo(Vehiculo vehiculo);
+
     List<Contrato> findByPlazaAndEstado(Plaza plaza, EstadoContrato estado);
 
     // Contratos de varias plazas a la vez, para calcular la ocupación de un listado en una consulta

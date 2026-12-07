@@ -10,6 +10,9 @@ import java.util.Optional;
 
 public interface PromocionRepositorio extends JpaRepository<Promocion, Long> {
 
+    // Para saber si un aparcamiento se puede borrar
+    boolean existsByAparcamiento(Aparcamiento aparcamiento);
+
     List<Promocion> findByAparcamientoOrderByCodigoAsc(Aparcamiento aparcamiento);
 
     List<Promocion> findByAparcamientoGestorOrderByAparcamientoIdAscCodigoAsc(Usuario gestor);
