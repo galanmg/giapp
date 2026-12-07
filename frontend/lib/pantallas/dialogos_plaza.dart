@@ -61,8 +61,10 @@ Widget _selectorPlanta({
   );
 }
 
-String? _validarCapacidad(String? texto) {
-  return validarEntero(
+// Mismas reglas que el backend: de 1 a 4, y al menos 2 si admite coche
+// (Plaza.configuracionValida)
+String? _validarCapacidad(String? texto, {required bool admiteCoche}) {
+  final error = validarEntero(
     texto,
     obligatorio: 'Hay que indicar la capacidad de la plaza',
     min: 1,
@@ -70,6 +72,13 @@ String? _validarCapacidad(String? texto) {
     mensajeMin: 'La capacidad mínima es 1',
     mensajeMax: 'La capacidad máxima es 4 medias plazas',
   );
+  if (error != null) return error;
+
+  if (admiteCoche && int.parse(texto!.trim()) < 2) {
+    return 'Si admite coche, la capacidad mínima es 2';
+  }
+
+  return null;
 }
 
 Widget _interruptorCoche({
@@ -173,7 +182,8 @@ class _DialogoPlazaState extends State<_DialogoPlaza> with EnvioFormulario {
           etiqueta: 'Capacidad',
           ayuda: _ayudaCapacidad,
           teclado: TextInputType.number,
-          validar: _validarCapacidad,
+          validar: (texto) =>
+              _validarCapacidad(texto, admiteCoche: _admiteCoche),
           errorServidor: erroresServidor['capacidad'],
           alCambiar: () => olvidarErrorServidor('capacidad'),
         ),
@@ -342,7 +352,8 @@ class _DialogoLoteState extends State<_DialogoLote> with EnvioFormulario {
           etiqueta: 'Capacidad de cada plaza',
           ayuda: _ayudaCapacidad,
           teclado: TextInputType.number,
-          validar: _validarCapacidad,
+          validar: (texto) =>
+              _validarCapacidad(texto, admiteCoche: _admiteCoche),
           errorServidor: erroresServidor['capacidad'],
           alCambiar: () => olvidarErrorServidor('capacidad'),
         ),

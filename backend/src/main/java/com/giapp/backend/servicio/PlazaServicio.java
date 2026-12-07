@@ -87,6 +87,7 @@ public class PlazaServicio {
 
     @Transactional
     public PlazaRespuesta crear(PlazaPeticion peticion) {
+        comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
         Planta planta = plantaServicio.buscarPropia(peticion.plantaId());
 
         Plaza plaza = new Plaza(
@@ -99,6 +100,8 @@ public class PlazaServicio {
     // plaza y el 409 dice cuáles chocan. @Transactional deshace todo si algo falla.
     @Transactional
     public List<PlazaRespuesta> crearLote(PlazaLotePeticion peticion) {
+        comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
+
         if (peticion.numeroInicial() > peticion.numeroFinal()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El número inicial no puede ser mayor que el final");
@@ -151,6 +154,7 @@ public class PlazaServicio {
     // Los cambios no pueden dejar fuera a los contratos activos que ya tiene la plaza
     @Transactional
     public PlazaRespuesta actualizar(Long id, PlazaPeticion peticion) {
+        comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
         Plaza plaza = buscarPropia(id);
         List<Contrato> activos = contratosActivos(plaza);
         int ocupadas = mediasOcupadas(activos);
@@ -239,6 +243,14 @@ public class PlazaServicio {
     }
 
     // Métodos internos
+
+    // La regla está en la entidad, Plaza.configuracionValida() (H5)
+    private void comprobarConfiguracion(int capacidad, boolean admiteCoche) {
+        if (!Plaza.configuracionValida(capacidad, admiteCoche)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Una plaza que admite coche necesita al menos 2 medias plazas de capacidad");
+        }
+    }
 
     private List<Contrato> contratosActivos(Plaza plaza) {
         return contratoRepositorio.findByPlazaAndEstado(plaza, EstadoContrato.ACTIVO);

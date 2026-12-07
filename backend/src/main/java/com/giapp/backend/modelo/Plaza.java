@@ -65,6 +65,12 @@ public class Plaza {
         return mediasOcupadas + tipo.getMediasPlazas() <= capacidad;
     }
 
+    // Una plaza que admite coche tiene que tener sitio para uno: si no, el gestor la
+    // vería como apta para coches y ningún coche cabría nunca (H5)
+    public static boolean configuracionValida(int capacidad, boolean admiteCoche) {
+        return !admiteCoche || capacidad >= TipoVehiculo.COCHE.getMediasPlazas();
+    }
+
     // Situación calculada a partir de las medias plazas ocupadas por contratos activos (RF-16).
     // No se guarda: depende de los contratos, que cambian sin tocar la plaza.
     public String situacion(int mediasOcupadas) {
