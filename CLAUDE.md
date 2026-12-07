@@ -38,7 +38,9 @@ Estas reglas vienen del enunciado del módulo y no son negociables:
 Al terminar cada tarea, y antes de pasar a la siguiente:
 
 1. Compila y ejecuta las pruebas (`./mvnw test` desde `backend/`). Docker y
-   MySQL tienen que estar levantados.
+   MySQL tienen que estar levantados. Si la tarea toca `frontend/`, además
+   `flutter analyze` (solo se hace commit si dice «No issues found») y
+   `flutter test` desde `frontend/`.
 2. Resúmeme en tres líneas qué has hecho y por qué. Lo uso para preparar la
    defensa, así que tiene que poder entenderlo sin leer el código.
 3. Haz `git add -A`, revisa con `git status` que solo entra lo de esta tarea, y
@@ -201,7 +203,7 @@ giapp/
 ├── backend/           Spring Boot
 ├── frontend/          Flutter
 └── docs/
-    ├── requisitos.md  los 53 RF y 17 RNF
+    ├── requisitos.md  los 56 RF y 18 RNF
     ├── uml/           diagramas PlantUML con sus PNG
     └── wireframes/    prototipo HTML navegable
 ```
@@ -338,6 +340,15 @@ Credenciales de prueba (las crea `DataInitializer`): `gestor@giapp.com`,
 - Cuando uses `context` después de un `await`, comprueba antes `mounted`.
 - Sin gestores de estado externos (Provider, Riverpod): `StatefulWidget`,
   `setState` y `FutureBuilder`.
+- Con `setState`, asignar un `Future` siempre entre llaves: con una flecha,
+  `setState` recibe el `Future` y lo rechaza (`flutter analyze` no lo detecta).
+- Las piezas comunes están en `pantallas/comunes/`: validadores y campos
+  (`formularios.dart`), el mixin `EnvioFormulario` de los diálogos de alta,
+  los avisos y errores (`mensajes.dart`, el único sitio que muestra SnackBar) y
+  la navegación adaptable (barra inferior en móvil, menú lateral desde 800 px).
+- Una sección con `Scaffold` propio y botón flotante se declara con
+  `conBotonFlotante: true`, para que sus avisos no tapen el botón.
+- Las pantallas se prueban a 360 px de ancho, además de en escritorio.
 
 ## Git e integración continua
 
@@ -380,7 +391,9 @@ Credenciales de prueba (las crea `DataInitializer`): `gestor@giapp.com`,
 
 ## Alcance comprometido
 
-Lo que hay que entregar antes de diciembre:
+Comprometido para la Entrega 4 (desarrollo principal completo, 16 de diciembre
+de 2026), y hecho salvo el histórico de plazas del RF-24. La Entrega 5 es la
+final: últimos retoques, manuales y despliegue en Android.
 
 1. Autenticación con JWT y dos roles, con los endpoints protegidos.
 2. Inventario: aparcamientos, plantas y plazas con capacidad en medias plazas,
