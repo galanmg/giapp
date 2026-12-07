@@ -136,6 +136,20 @@ clientes con sus contratos y recibos. Los tres usuarios tienen la contraseña
 - Backend: `mvnw test` desde `backend/`, con MySQL arrancado.
 - Frontend: `flutter analyze` y `flutter test` desde `frontend/`.
 
+Las pruebas del backend que arrancan Spring usan su propia base de datos,
+`giapp_test`, para no tocar los datos de desarrollo: sus tablas se crean al
+empezar y se borran al terminar, y no se cargan los datos de prueba. Hay que
+crearla una vez, como `root` (por ejemplo, desde DBeaver), dando permiso al
+mismo usuario de la aplicación (`MYSQL_USER` en el `.env`):
+
+```sql
+CREATE DATABASE giapp_test;
+GRANT ALL PRIVILEGES ON giapp_test.* TO '<MYSQL_USER>'@'%';
+```
+
+Sin ella, las pruebas que usan la base de datos fallan al arrancar. En GitHub
+Actions no hace falta: el MySQL del workflow ya la crea.
+
 Cada push a GitHub lanza el workflow de la carpeta que ha cambiado: el del
 backend compila y pasa las pruebas contra un MySQL de servicio, y el del
 frontend pasa el análisis y las pruebas de Flutter.
