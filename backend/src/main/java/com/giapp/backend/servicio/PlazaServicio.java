@@ -220,6 +220,18 @@ public class PlazaServicio {
         return plaza;
     }
 
+    // Como buscarPropia, pero bloqueando la plaza hasta el final de la transacción. Lo usan
+    // el alta de contrato y el cambio de plaza antes de comprobar la capacidad.
+    public Plaza buscarPropiaBloqueada(Long id) {
+        Plaza plaza = plazaRepositorio.findBloqueadaById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No existe la plaza con id " + id));
+
+        plantaServicio.buscarPropia(plaza.getPlanta().getId());
+
+        return plaza;
+    }
+
     // Medias plazas ocupadas por los contratos activos de una plaza.
     // Público para que el servicio de contratos no duplique el cálculo.
     public int mediasOcupadas(Plaza plaza) {
