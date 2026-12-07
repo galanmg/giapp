@@ -125,7 +125,7 @@ libre aunque queden fuera de secuencia dentro de su tabla. Los diagramas de
 | RNF-10 | Los mensajes de error serán comprensibles y estarán redactados en español. |
 | RNF-11 | La API estará documentada con OpenAPI y accesible mediante Swagger UI. |
 | RNF-12 | El código fuente, los nombres de clases y variables y los comentarios estarán en español, siguiendo la notación camelCase. |
-| RNF-13 | La base de datos garantizará que la suma de la ocupación de los contratos activos de una plaza no supere su capacidad. |
+| RNF-13 | El sistema garantizará que la suma de la ocupación de los contratos activos de una plaza no supere su capacidad, comprobándolo antes de guardar cada contrato o cambio de plaza. |
 | RNF-14 | El cálculo de periodos de facturación será determinista y estará cubierto por pruebas unitarias. |
 | RNF-15 | El entorno de desarrollo será reproducible mediante contenedores Docker. |
 | RNF-16 | La arquitectura permitirá que un mismo gestor administre varios aparcamientos sin cambios en el código. |
