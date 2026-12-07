@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../modelos/aparcamiento.dart';
+import '../modelos/planta.dart';
 import '../modelos/plaza.dart';
 import '../servicios/api_servicio.dart';
+import 'comunes/confirmar.dart';
 import 'comunes/estados.dart';
 import 'comunes/mensajes.dart';
 import 'comunes/vista_error.dart';
+import 'dialogos_plaza.dart';
 
 // Sección Plazas del inicio del gestor: las plazas del aparcamiento elegido,
-// agrupadas por planta, con su situación (RF-16) y el cambio de estado (RF-15).
-// No lleva barra superior propia: la pone la pantalla de inicio.
+// agrupadas por planta, con su situación (RF-16), el cambio de estado (RF-15),
+// el alta de una plaza o de varias en lote (RF-13, RF-14), su modificación y
+// su borrado. No lleva barra superior propia: la pone la pantalla de inicio.
 class PantallaPlazas extends StatefulWidget {
   // El aparcamiento con el que trabaja, que le pasa el inicio del gestor
   final Aparcamiento aparcamiento;
@@ -33,6 +37,10 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
   late Future<List<Plaza>> _plazas = _cargar();
   String? _filtro;
 
+  // Mientras se cargan las plantas para un diálogo o se borra una plaza, los
+  // botones que lanzan peticiones se desactivan
+  bool _ocupado = false;
+
   Future<List<Plaza>> _cargar() {
     return api.obtenerPlazas(aparcamientoId: widget.aparcamiento.id);
   }
@@ -49,15 +57,31 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
     await nuevas.then((_) {}, onError: (_) {});
   }
 
+  // La hoja devuelve la plaza si ha cambiado de estado, o la acción que se ha
+  // pedido desde ella
   Future<void> _abrirPlaza(Plaza plaza) async {
-    final cambiada = await showModalBottomSheet<Plaza>(
+    final resultado = await showModalBottomSheet<Object>(
       context: context,
       showDragHandle: true,
+      // Sin esto, la hoja no pasa de 9/16 de la pantalla y en un móvil sus
+      // botones no caben
+      isScrollControlled: true,
       builder: (_) => _HojaPlaza(plaza: plaza),
     );
 
-    if (cambiada == null || !mounted) return;
+    if (!mounted) return;
 
+    switch (resultado) {
+      case _AccionPlaza.modificar:
+        await _modificar(plaza);
+      case _AccionPlaza.eliminar:
+        await _eliminar(plaza);
+      case Plaza cambiada:
+        _avisarCambioDeEstado(cambiada);
+    }
+  }
+
+  void _avisarCambioDeEstado(Plaza cambiada) {
     _recargar();
     mostrarAviso(
       context,
@@ -67,43 +91,174 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
     );
   }
 
+  // Las plantas del aparcamiento, para los diálogos. Si no hay ninguna o no se
+  // pueden cargar, lo avisa y devuelve null.
+  Future<List<Planta>?> _plantas() async {
+    setState(() => _ocupado = true);
+
+    try {
+      final plantas = await api.obtenerPlantas(
+        aparcamientoId: widget.aparcamiento.id,
+      );
+      if (!mounted) return null;
+
+      if (plantas.isEmpty) {
+        mostrarAviso(
+          context,
+          'Este aparcamiento no tiene plantas. Créalas antes en la sección '
+          'Aparcamiento',
+        );
+        return null;
+      }
+
+      return plantas;
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+      return null;
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  Future<void> _nuevaPlaza() async {
+    final enLote = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (contexto) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.add_box_outlined),
+              title: const Text('Una plaza'),
+              onTap: () => Navigator.of(contexto).pop(false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.library_add_outlined),
+              title: const Text('Varias plazas en lote'),
+              subtitle: const Text('Numeradas seguidas, con un prefijo'),
+              onTap: () => Navigator.of(contexto).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (enLote == null || !mounted) return;
+
+    final plantas = await _plantas();
+    if (plantas == null || !mounted) return;
+
+    if (enLote) {
+      final creadas = await mostrarDialogoLote(context, plantas: plantas);
+      if (creadas == null || !mounted) return;
+      _recargar();
+      mostrarAviso(
+        context,
+        creadas.length == 1
+            ? 'Plaza ${creadas.first.numero} creada'
+            : '${creadas.length} plazas creadas: de ${creadas.first.numero} '
+                  'a ${creadas.last.numero}',
+      );
+    } else {
+      final creada = await mostrarDialogoPlaza(context, plantas: plantas);
+      if (creada == null || !mounted) return;
+      _recargar();
+      mostrarAviso(context, 'Plaza ${creada.numero} creada');
+    }
+  }
+
+  Future<void> _modificar(Plaza plaza) async {
+    final plantas = await _plantas();
+    if (plantas == null || !mounted) return;
+
+    final guardada = await mostrarDialogoPlaza(
+      context,
+      plantas: plantas,
+      plaza: plaza,
+    );
+    if (guardada == null || !mounted) return;
+
+    _recargar();
+    mostrarAviso(context, 'Plaza ${guardada.numero} modificada');
+  }
+
+  Future<void> _eliminar(Plaza plaza) async {
+    final confirmado = await confirmar(
+      context,
+      titulo: '¿Eliminar la plaza ${plaza.numero}?',
+      texto:
+          'Solo se puede eliminar si nunca ha tenido contratos. Si los ha '
+          'tenido, ponla fuera de servicio.',
+      textoConfirmar: 'Eliminar',
+    );
+
+    if (!confirmado || !mounted) return;
+    setState(() => _ocupado = true);
+
+    try {
+      await api.eliminarPlaza(plaza.id);
+      if (!mounted) return;
+      _recargar();
+      mostrarAviso(context, 'Plaza ${plaza.numero} eliminada');
+    } catch (e) {
+      if (mounted) {
+        await mostrarErrorEnDialogo(
+          context,
+          e,
+          titulo: 'No se ha podido eliminar la plaza',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _cabecera(),
-        Expanded(
-          child: FutureBuilder<List<Plaza>>(
-            future: _plazas,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
+    // Scaffold propio solo para el botón flotante
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _ocupado ? null : _nuevaPlaza,
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva plaza'),
+      ),
+      body: Column(
+        children: [
+          _cabecera(),
+          Expanded(
+            child: FutureBuilder<List<Plaza>>(
+              future: _plazas,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              if (snapshot.hasError) {
-                return VistaError(
-                  error: snapshot.error,
-                  alReintentar: _recargar,
-                );
-              }
+                if (snapshot.hasError) {
+                  return VistaError(
+                    error: snapshot.error,
+                    alReintentar: _recargar,
+                  );
+                }
 
-              final plazas = snapshot.data ?? [];
+                final plazas = snapshot.data ?? [];
 
-              return Column(
-                children: [
-                  _chipsFiltro(plazas),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: _recargar,
-                      child: _lista(plazas),
+                return Column(
+                  children: [
+                    _chipsFiltro(plazas),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _recargar,
+                        child: _lista(plazas),
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -166,7 +321,8 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
             padding: const EdgeInsets.all(32),
             child: Text(
               plazas.isEmpty
-                  ? 'Este aparcamiento no tiene plazas registradas'
+                  ? 'Este aparcamiento no tiene plazas registradas. Créalas '
+                        'con el botón «Nueva plaza»'
                   : 'No hay plazas con esa situación',
               textAlign: TextAlign.center,
             ),
@@ -184,6 +340,8 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
+      // Hueco abajo para que el botón flotante no tape la última plaza
+      padding: const EdgeInsets.only(bottom: 88),
       children: [
         for (final MapEntry(key: planta, value: plazasDePlanta)
             in porPlanta.entries) ...[
@@ -226,8 +384,12 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
   }
 }
 
-// Hoja inferior con los datos de una plaza y el cambio de estado.
-// Si el cambio sale bien, se cierra devolviendo la plaza actualizada.
+// Lo que se puede pedir desde la hoja de una plaza, además de cambiar su estado
+enum _AccionPlaza { modificar, eliminar }
+
+// Hoja inferior con los datos de una plaza y el cambio de estado. Si el cambio
+// sale bien, se cierra devolviendo la plaza actualizada. Modificar y eliminar
+// los hace la sección: la hoja se cierra devolviendo la acción pedida.
 class _HojaPlaza extends StatefulWidget {
   final Plaza plaza;
 
@@ -302,7 +464,8 @@ class _HojaPlazaState extends State<_HojaPlaza> {
     final textos = Theme.of(context).textTheme;
 
     return SafeArea(
-      child: Padding(
+      // Con scroll por si la pantalla es tan baja que la hoja no cabe entera
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -356,6 +519,31 @@ class _HojaPlazaState extends State<_HojaPlaza> {
                     ? 'Poner fuera de servicio'
                     : 'Volver a disponible',
               ),
+            ),
+            const SizedBox(height: 8),
+            // Wrap: en un móvil estrecho, los botones bajan de línea
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: _enviando
+                      ? null
+                      : () => Navigator.of(context).pop(_AccionPlaza.modificar),
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Modificar'),
+                ),
+                TextButton.icon(
+                  onPressed: _enviando
+                      ? null
+                      : () => Navigator.of(context).pop(_AccionPlaza.eliminar),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Eliminar'),
+                ),
+              ],
             ),
           ],
         ),

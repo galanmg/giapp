@@ -107,7 +107,10 @@ class ApiServicio {
     int aparcamientoId,
     DatosAparcamiento datos,
   ) async {
-    final json = await _put('/api/aparcamientos/$aparcamientoId', datos.aJson());
+    final json = await _put(
+      '/api/aparcamientos/$aparcamientoId',
+      datos.aJson(),
+    );
     return Aparcamiento.desdeJson(json);
   }
 
@@ -169,6 +172,44 @@ class ApiServicio {
     return lista.map((json) => Plaza.desdeJson(json)).toList();
   }
 
+  // RF-13
+  Future<Plaza> crearPlaza(DatosPlaza datos) async {
+    final json = await _post('/api/plazas', datos.aJson());
+    return Plaza.desdeJson(json);
+  }
+
+  // No se puede dejar fuera a los contratos activos que ya tiene: si la nueva
+  // capacidad no les basta, o se le quita admitir coches teniendo uno, 409.
+  Future<Plaza> actualizarPlaza(int plazaId, DatosPlaza datos) async {
+    final json = await _put('/api/plazas/$plazaId', datos.aJson());
+    return Plaza.desdeJson(json);
+  }
+
+  // RF-14. Todo o nada: si algún número ya existe en la planta, no se crea
+  // ninguna y el 409 dice cuáles chocan. Como mucho 100 por lote.
+  Future<List<Plaza>> crearPlazasEnLote({
+    required int plantaId,
+    required String prefijo,
+    required int numeroInicial,
+    required int numeroFinal,
+    required int capacidad,
+    required bool admiteCoche,
+  }) async {
+    final List<dynamic> lista = await _post('/api/plazas/lote', {
+      'plantaId': plantaId,
+      'prefijo': prefijo,
+      'numeroInicial': numeroInicial,
+      'numeroFinal': numeroFinal,
+      'capacidad': capacidad,
+      'admiteCoche': admiteCoche,
+    });
+    return lista.map((json) => Plaza.desdeJson(json)).toList();
+  }
+
+  // Una plaza que ha tenido contratos no se borra (409): se pone fuera de servicio
+  Future<void> eliminarPlaza(int plazaId) async {
+    await _delete('/api/plazas/$plazaId');
+  }
 
   // RF-15. estado: DISPONIBLE o FUERA_DE_SERVICIO. Con contratos activos no se
   // puede sacar de servicio: el backend responde 409 con el motivo.

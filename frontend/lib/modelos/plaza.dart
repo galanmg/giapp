@@ -36,3 +36,29 @@ class Plaza {
     );
   }
 }
+
+// Lo que se envía al dar de alta o modificar una plaza (RF-13)
+class DatosPlaza {
+  final String numero;
+
+  // En medias plazas: un coche ocupa 2 y una moto 1
+  final int capacidad;
+  final bool admiteCoche;
+  final int plantaId;
+
+  DatosPlaza({
+    required this.numero,
+    required this.capacidad,
+    required this.admiteCoche,
+    required this.plantaId,
+  });
+
+  Map<String, dynamic> aJson() {
+    return {
+      'numero': numero,
+      'capacidad': capacidad,
+      'admiteCoche': admiteCoche,
+      'plantaId': plantaId,
+    };
+  }
+}
