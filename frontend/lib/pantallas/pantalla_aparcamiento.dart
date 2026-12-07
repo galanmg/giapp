@@ -396,7 +396,8 @@ class _DialogoPlantaState extends State<_DialogoPlanta> with EnvioFormulario {
         CampoTexto(
           controlador: _nivel,
           etiqueta: 'Nivel',
-          ayuda: 'Ordena las plantas: -1 para el primer sótano, 0 para la '
+          ayuda:
+              'Ordena las plantas: -1 para el primer sótano, 0 para la '
               'planta baja',
           teclado: const TextInputType.numberWithOptions(signed: true),
           validar: (texto) => validarEntero(

@@ -39,7 +39,8 @@ mixin EnvioFormulario<W extends StatefulWidget> on State<W> {
 
       final porCampo = erroresPorCampo(e);
       final todosTienenCampo =
-          porCampo.isNotEmpty && porCampo.keys.every(camposDelFormulario.contains);
+          porCampo.isNotEmpty &&
+          porCampo.keys.every(camposDelFormulario.contains);
 
       setState(() {
         if (todosTienenCampo) {
