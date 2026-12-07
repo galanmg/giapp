@@ -66,7 +66,9 @@ String? _validarCapacidad(String? texto) {
     texto,
     obligatorio: 'Hay que indicar la capacidad de la plaza',
     min: 1,
+    max: 4,
     mensajeMin: 'La capacidad mínima es 1',
+    mensajeMax: 'La capacidad máxima es 4 medias plazas',
   );
 }
 
@@ -84,7 +86,7 @@ Widget _interruptorCoche({
 }
 
 const _ayudaCapacidad =
-    'En medias plazas: un coche ocupa 2 y una moto 1. Una plaza normal tiene 2';
+    'En medias plazas, de 1 a 4: un coche ocupa 2 y una moto 1. Una plaza normal tiene 2';
 
 // ---- Una plaza ----
 
