@@ -115,6 +115,11 @@ trimestrales, en enero, abril, julio y octubre; los anuales, en enero.
   facturación hasta el cierre del periodo natural en curso.
 - Si un cliente se va antes de que acabe el periodo pagado, no se le devuelve
   nada.
+- Un contrato con fecha de entrada futura es una **reserva**: ocupa la plaza desde
+  que se da de alta y su primer recibo se emite entonces, por adelantado.
+- La generación de recibos crea **todos los periodos que falten** hasta hoy, no
+  solo el actual: así se facturan los contratos dados de alta con una fecha de
+  entrada pasada y los periodos en que la tarea diaria no se ejecutó.
 
 Ejemplos con pago semestral:
 

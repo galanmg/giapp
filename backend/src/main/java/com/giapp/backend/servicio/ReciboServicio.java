@@ -12,6 +12,7 @@ import com.giapp.backend.modelo.Usuario;
 import com.giapp.backend.modelo.enums.EstadoContrato;
 import com.giapp.backend.modelo.enums.EstadoRecibo;
 import com.giapp.backend.repositorio.ContratoRepositorio;
+import com.giapp.backend.repositorio.PeriodoFacturado;
 import com.giapp.backend.repositorio.ReciboRepositorio;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Recibos: generación (RF-28, RF-31), pagos (RF-32), impagados (RF-33, RF-34)
@@ -48,13 +53,17 @@ public class ReciboServicio {
 
     // ---- Generación ----
 
-    // El primer recibo de un contrato nuevo, emitido hoy (RF-30)
+    // El primer recibo de un contrato nuevo, emitido hoy (RF-30). Si la entrada es
+    // anterior a hoy, también los periodos que ya han empezado desde entonces: sin
+    // esto, quedarían sin facturar hasta que la generación los recuperara.
     @Transactional
     public void emitirPrimero(Contrato contrato) {
+        LocalDate hoy = LocalDate.now();
         Periodo periodo = CalculadoraPeriodos.primerPeriodo(
                 contrato.getFechaInicio(), contrato.getPeriodicidad());
 
-        reciboRepositorio.save(new Recibo(contrato, periodo, LocalDate.now()));
+        reciboRepositorio.save(new Recibo(contrato, periodo, hoy));
+        generar(List.of(contrato), hoy);
     }
 
     // Proceso diario de todos los aparcamientos: lo usa la tarea programada.
@@ -157,21 +166,33 @@ public class ReciboServicio {
     // Para cada contrato que ya factura, el recibo del periodo que contiene la fecha,
     // si no existe ya. Devuelve cuántos ha creado: lanzarlo dos veces no duplica nada.
     private int generar(List<Contrato> contratos, LocalDate fecha) {
+        if (contratos.isEmpty()) {
+            return 0;
+        }
+
+        // Los periodos que ya tienen recibo, de todos los contratos en una sola
+        // consulta y agrupados por contrato. Preguntar por cada periodo eran miles de
+        // consultas con unos cientos de contratos (H13).
+        Map<Long, Set<LocalDate>> facturados = reciboRepositorio.buscarPeriodosFacturados(contratos)
+                .stream()
+                .collect(Collectors.groupingBy(PeriodoFacturado::contratoId,
+                        Collectors.mapping(PeriodoFacturado::periodoInicio, Collectors.toSet())));
+
         int creados = 0;
 
         for (Contrato contrato : contratos) {
-            LocalDate inicioFacturacion = contrato.inicioFacturacion();
+            Set<LocalDate> delContrato = facturados.computeIfAbsent(contrato.getId(), id -> new HashSet<>());
 
-            if (inicioFacturacion.isAfter(fecha)) {
-                continue;
-            }
+            // Todos los periodos hasta hoy, no solo el actual: así se recuperan los
+            // que falten (entrada con fecha pasada, o días sin generar)
+            for (Periodo periodo : CalculadoraPeriodos.periodosHasta(
+                    fecha, contrato.getPeriodicidad(), contrato.inicioFacturacion())) {
 
-            Periodo periodo = CalculadoraPeriodos.periodoFacturable(
-                    fecha, contrato.getPeriodicidad(), inicioFacturacion);
-
-            if (!reciboRepositorio.existsByContratoAndPeriodoInicio(contrato, periodo.inicio())) {
-                reciboRepositorio.save(new Recibo(contrato, periodo, fecha));
-                creados++;
+                // add() devuelve false si ese periodo ya tenía recibo
+                if (delContrato.add(periodo.inicio())) {
+                    reciboRepositorio.save(new Recibo(contrato, periodo, fecha));
+                    creados++;
+                }
             }
         }
 

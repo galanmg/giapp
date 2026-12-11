@@ -18,6 +18,7 @@ import com.giapp.backend.repositorio.UsuarioRepositorio;
 import com.giapp.backend.repositorio.VehiculoRepositorio;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -69,16 +70,27 @@ public class ContratoServicio {
 
     // ---- Gestor ----
 
-    @Transactional
+    // La plaza se lee bloqueada, y con READ_COMMITTED: si otra alta en la misma plaza
+    // estaba en curso, esta espera a que termine y cuenta la ocupación con su contrato
+    // ya guardado. Con REPEATABLE READ, el valor por defecto de MySQL, contaría con lo
+    // que había al empezar la transacción y las dos pasarían (RNF-13).
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContratoRespuesta crear(ContratoPeticion peticion) {
 
         Usuario titular = buscarTitular(peticion.titularId());
         Vehiculo vehiculo = buscarVehiculo(peticion.vehiculoId());
-        Plaza plaza = plazaServicio.buscarPropia(peticion.plazaId());
+        Plaza plaza = plazaServicio.buscarPropiaBloqueada(peticion.plazaId());
 
         if (!vehiculo.getPropietario().getId().equals(titular.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El vehículo no pertenece al titular del contrato");
+        }
+
+        // Un vehículo solo puede ocupar una plaza: para moverlo está el cambio de plaza
+        if (contratoRepositorio.existsByVehiculoAndEstado(vehiculo, EstadoContrato.ACTIVO)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El vehículo " + vehiculo.getMatricula() + " ya tiene un contrato activo. "
+                            + "Para llevarlo a otra plaza, usa el cambio de plaza de ese contrato");
         }
 
         // El titular tiene que ser cliente activo del aparcamiento de la plaza
@@ -162,11 +174,12 @@ public class ContratoServicio {
     // RF-24. Solo dentro del mismo aparcamiento: cambiar de aparcamiento es
     // finalizar este contrato y crear otro con la tarifa del nuevo.
     // Pendiente: no se guarda el histórico de plazas anteriores.
-    @Transactional
+    // La plaza nueva se bloquea igual que en el alta.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContratoRespuesta cambiarPlaza(Long id, Long plazaId) {
         Contrato contrato = buscarActivo(id);
         Plaza actual = contrato.getPlaza();
-        Plaza nueva = plazaServicio.buscarPropia(plazaId);
+        Plaza nueva = plazaServicio.buscarPropiaBloqueada(plazaId);
 
         if (nueva.getId().equals(actual.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -252,8 +265,11 @@ public class ContratoServicio {
                         HttpStatus.NOT_FOUND, "No existe el usuario con id " + id));
     }
 
+    // Bloqueado, como la plaza: dos altas a la vez con el mismo vehículo no pueden
+    // comprobar las dos que no tiene contrato activo (H3). Siempre se bloquea antes el
+    // vehículo que la plaza, para que dos altas no se esperen la una a la otra.
     private Vehiculo buscarVehiculo(Long id) {
-        return vehiculoRepositorio.findById(id)
+        return vehiculoRepositorio.findBloqueadoById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "No existe el vehículo con id " + id));
     }

@@ -115,4 +115,13 @@ class PlazaTest {
         assertEquals("FUERA_DE_SERVICIO", plaza.situacion(0));
         assertEquals("FUERA_DE_SERVICIO", plaza.situacion(2));
     }
+
+    @Test
+    @DisplayName("Una plaza que admite coche necesita al menos 2 medias plazas (H5)")
+    void configuracionDeCapacidadYCoche() {
+        assertTrue(Plaza.configuracionValida(2, true));
+        assertTrue(Plaza.configuracionValida(4, true));
+        assertTrue(Plaza.configuracionValida(1, false));
+        assertFalse(Plaza.configuracionValida(1, true));
+    }
 }

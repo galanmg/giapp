@@ -23,6 +23,7 @@ class Vehiculo {
   - marca : String
   - modelo : String
   - tipo : TipoVehiculo
+  + tieneMatricula(otra : String) : boolean
 }
 
 class Aparcamiento {
@@ -52,6 +53,7 @@ class Plaza {
   - estado : EstadoPlaza
   + admite(tipo : TipoVehiculo, mediasOcupadas : int) : boolean
   + situacion(mediasOcupadas : int) : String
+  + {static} configuracionValida(capacidad : int, admiteCoche : boolean) : boolean
 }
 
 class Enchufe #C8C8C8 {

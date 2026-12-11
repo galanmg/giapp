@@ -10,11 +10,11 @@ public record AparcamientoPeticion(
         String nombre,
 
         @NotBlank(message = "La dirección es obligatoria")
-        @Size(max = 200)
+        @Size(max = 200, message = "La dirección no puede superar los 200 caracteres")
         String direccion,
 
         @NotBlank(message = "La ciudad es obligatoria")
-        @Size(max = 100)
+        @Size(max = 100, message = "La ciudad no puede superar los 100 caracteres")
         String ciudad
 ) {
 }

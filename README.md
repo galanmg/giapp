@@ -120,6 +120,25 @@ flutter pub get
 flutter run -d chrome
 ```
 
+Para el emulador de Android, crea antes un dispositivo virtual en Android Studio
+(*Device Manager*) y arráncalo. Después, desde `frontend/`:
+
+```
+flutter run
+```
+
+La aplicación busca la API en `http://10.0.2.2:8080` en Android, que es como el
+emulador ve el ordenador, y en `http://localhost:8080` en el navegador. Para
+otra dirección, se indica al compilar:
+
+```
+flutter run --dart-define=API_URL=http://192.168.1.50:8080
+```
+
+Android solo permite `http` sin cifrar hacia `10.0.2.2` y `localhost`
+(`android/app/src/main/res/xml/network_security_config.xml`): cualquier otra
+dirección tiene que ser `https`.
+
 Al arrancar con la base de datos vacía, la API carga unos datos de prueba: un
 aparcamiento con dos plantas y seis plazas, tarifas, una promoción y dos
 clientes con sus contratos y recibos. Los tres usuarios tienen la contraseña
@@ -135,6 +154,20 @@ clientes con sus contratos y recibos. Los tres usuarios tienen la contraseña
 
 - Backend: `mvnw test` desde `backend/`, con MySQL arrancado.
 - Frontend: `flutter analyze` y `flutter test` desde `frontend/`.
+
+Las pruebas del backend que arrancan Spring usan su propia base de datos,
+`giapp_test`, para no tocar los datos de desarrollo: sus tablas se crean al
+empezar y se borran al terminar, y no se cargan los datos de prueba. Hay que
+crearla una vez, como `root` (por ejemplo, desde DBeaver), dando permiso al
+mismo usuario de la aplicación (`MYSQL_USER` en el `.env`):
+
+```sql
+CREATE DATABASE giapp_test;
+GRANT ALL PRIVILEGES ON giapp_test.* TO '<MYSQL_USER>'@'%';
+```
+
+Sin ella, las pruebas que usan la base de datos fallan al arrancar. En GitHub
+Actions no hace falta: el MySQL del workflow ya la crea.
 
 Cada push a GitHub lanza el workflow de la carpeta que ha cambiado: el del
 backend compila y pasa las pruebas contra un MySQL de servicio, y el del

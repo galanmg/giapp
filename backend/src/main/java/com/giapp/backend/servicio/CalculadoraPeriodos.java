@@ -5,6 +5,8 @@ import com.giapp.backend.modelo.enums.Periodicidad;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Cálculo de los periodos de facturación (RF-29, RF-30, RNF-14).
@@ -68,6 +70,24 @@ public final class CalculadoraPeriodos {
         int meses = (int) ChronoUnit.MONTHS.between(inicio, natural.fin().plusDays(1));
 
         return new Periodo(inicio, natural.fin(), meses);
+    }
+
+    // Todos los periodos facturables desde el inicio de la facturación hasta el que
+    // contiene la fecha, en orden. Ninguno si la facturación aún no ha empezado. La
+    // generación los usa para recuperar los que falten: una entrada con fecha pasada,
+    // o días en que la tarea programada no se ejecutó.
+    public static List<Periodo> periodosHasta(LocalDate fecha, Periodicidad periodicidad,
+                                              LocalDate inicioFacturacion) {
+        List<Periodo> periodos = new ArrayList<>();
+        LocalDate dia = inicioFacturacion;
+
+        while (!dia.isAfter(fecha)) {
+            Periodo periodo = periodoFacturable(dia, periodicidad, inicioFacturacion);
+            periodos.add(periodo);
+            dia = periodo.fin().plusDays(1);
+        }
+
+        return periodos;
     }
 
     // El primer recibo: desde el inicio de la facturación hasta el cierre del periodo natural

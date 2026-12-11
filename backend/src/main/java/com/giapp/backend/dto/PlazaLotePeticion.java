@@ -1,5 +1,6 @@
 package com.giapp.backend.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -25,6 +26,7 @@ public record PlazaLotePeticion(
 
         @NotNull(message = "Hay que indicar la capacidad de las plazas")
         @Min(value = 1, message = "La capacidad mínima es 1")
+        @Max(value = 4, message = "La capacidad máxima es 4 medias plazas")
         Integer capacidad,
 
         @NotNull(message = "Indicar si las plazas admiten coche es obligatorio")

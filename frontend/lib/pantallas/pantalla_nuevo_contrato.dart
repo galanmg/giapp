@@ -33,7 +33,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
   late Future<(List<Usuario>, List<Plaza>)> _datos = _cargarDatos();
 
   int? _clienteId;
-  Future<List<Vehiculo>>? _vehiculos;
+  Future<List<(Vehiculo, String?)>>? _vehiculos;
   int? _vehiculoId;
   int? _plazaId;
   DateTime _fechaInicio = DateTime.now();
@@ -66,10 +66,31 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
     setState(() {
       _clienteId = clienteId;
       _vehiculoId = null;
-      _vehiculos = clienteId == null
-          ? null
-          : api.obtenerVehiculosDeCliente(clienteId);
+      _vehiculos = clienteId == null ? null : _cargarVehiculos(clienteId);
     });
+  }
+
+  // Sus vehículos, cada uno con la plaza de este aparcamiento que ya ocupa (o null).
+  // Uno que ya tiene contrato activo no se puede elegir: el backend daría 409. Los
+  // contratos en aparcamientos de otros gestores no se ven aquí; ahí avisa el 409.
+  Future<List<(Vehiculo, String?)>> _cargarVehiculos(int clienteId) async {
+    final (vehiculos, contratos) = await (
+      api.obtenerVehiculosDeCliente(clienteId),
+      api.obtenerContratos(
+        aparcamientoId: widget.aparcamiento.id,
+        clienteId: clienteId,
+        estado: 'ACTIVO',
+      ),
+    ).wait;
+
+    // El contrato identifica el vehículo por su matrícula
+    final plazaDe = {
+      for (final contrato in contratos) contrato.vehiculo: contrato.plaza,
+    };
+
+    return [
+      for (final vehiculo in vehiculos) (vehiculo, plazaDe[vehiculo.matricula]),
+    ];
   }
 
   Future<void> _elegirFecha() async {
@@ -306,7 +327,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
       );
     }
 
-    return FutureBuilder<List<Vehiculo>>(
+    return FutureBuilder<List<(Vehiculo, String?)>>(
       future: vehiculos,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -345,12 +366,15 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
           validator: (id) => id == null ? 'Hay que indicar el vehículo' : null,
           onChanged: (id) => setState(() => _vehiculoId = id),
           items: [
-            for (final vehiculo in lista)
+            for (final (vehiculo, plaza) in lista)
               DropdownMenuItem(
                 value: vehiculo.id,
+                // Con contrato activo no se puede elegir, y se dice dónde está
+                enabled: plaza == null,
                 child: Text(
                   '${vehiculo.matricula} · ${vehiculo.marca} ${vehiculo.modelo} '
-                  '(${vehiculo.esCoche ? 'coche' : 'moto'})',
+                  '(${vehiculo.esCoche ? 'coche' : 'moto'})'
+                  '${plaza == null ? '' : ' · ya está en la plaza $plaza'}',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

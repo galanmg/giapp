@@ -271,7 +271,15 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Row(
         children: [
-          Expanded(child: Text(widget.aparcamiento.nombre)),
+          // Como mucho dos líneas: en un móvil, al lado de los botones, un nombre
+          // largo se partía en decenas de líneas y desbordaba la sección
+          Expanded(
+            child: Text(
+              widget.aparcamiento.nombre,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           IconButton(
             onPressed: _recargar,
             icon: const Icon(Icons.refresh),

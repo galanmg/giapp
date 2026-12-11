@@ -32,3 +32,27 @@ class Usuario {
     );
   }
 }
+
+// Resultado de buscar a un usuario por su email exacto (RF-55): solo lo necesario
+// para confirmar que es la persona antes de vincularla
+class ClienteEncontrado {
+  final int id;
+  final String nombre;
+  final String apellidos;
+
+  ClienteEncontrado({
+    required this.id,
+    required this.nombre,
+    required this.apellidos,
+  });
+
+  String get nombreCompleto => '$nombre $apellidos';
+
+  factory ClienteEncontrado.desdeJson(Map<String, dynamic> json) {
+    return ClienteEncontrado(
+      id: json['id'],
+      nombre: json['nombre'],
+      apellidos: json['apellidos'],
+    );
+  }
+}

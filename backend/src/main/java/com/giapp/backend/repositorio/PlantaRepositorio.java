@@ -9,6 +9,9 @@ import java.util.List;
 
 public interface PlantaRepositorio extends JpaRepository<Planta, Long> {
 
+    // Para saber si un aparcamiento se puede borrar
+    boolean existsByAparcamiento(Aparcamiento aparcamiento);
+
     List<Planta> findByAparcamientoOrderByNivelAsc(Aparcamiento aparcamiento);
 
     // Todas las plantas de los aparcamientos de un gestor, agrupadas por aparcamiento

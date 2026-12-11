@@ -13,6 +13,9 @@ import java.util.Optional;
 
 public interface TarifaAlquilerRepositorio extends JpaRepository<TarifaAlquiler, Long> {
 
+    // Para saber si un aparcamiento se puede borrar
+    boolean existsByAparcamiento(Aparcamiento aparcamiento);
+
     List<TarifaAlquiler> findByAparcamientoOrderByTipoVehiculoAscVigenteDesdeDesc(Aparcamiento aparcamiento);
 
     boolean existsByAparcamientoAndTipoVehiculoAndVigenteDesde(Aparcamiento aparcamiento,

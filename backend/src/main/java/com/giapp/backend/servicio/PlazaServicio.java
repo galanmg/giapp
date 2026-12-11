@@ -87,7 +87,9 @@ public class PlazaServicio {
 
     @Transactional
     public PlazaRespuesta crear(PlazaPeticion peticion) {
+        comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
         Planta planta = plantaServicio.buscarPropia(peticion.plantaId());
+        comprobarNumeroLibre(planta, peticion.numero(), null);
 
         Plaza plaza = new Plaza(
                 peticion.numero(), peticion.capacidad(), peticion.admiteCoche(), planta);
@@ -99,6 +101,8 @@ public class PlazaServicio {
     // plaza y el 409 dice cuáles chocan. @Transactional deshace todo si algo falla.
     @Transactional
     public List<PlazaRespuesta> crearLote(PlazaLotePeticion peticion) {
+        comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
+
         if (peticion.numeroInicial() > peticion.numeroFinal()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El número inicial no puede ser mayor que el final");
@@ -151,6 +155,7 @@ public class PlazaServicio {
     // Los cambios no pueden dejar fuera a los contratos activos que ya tiene la plaza
     @Transactional
     public PlazaRespuesta actualizar(Long id, PlazaPeticion peticion) {
+        comprobarConfiguracion(peticion.capacidad(), peticion.admiteCoche());
         Plaza plaza = buscarPropia(id);
         List<Contrato> activos = contratosActivos(plaza);
         int ocupadas = mediasOcupadas(activos);
@@ -170,10 +175,13 @@ public class PlazaServicio {
                             + "no se le puede quitar que admita coches");
         }
 
+        Planta planta = plantaServicio.buscarPropia(peticion.plantaId());
+        comprobarNumeroLibre(planta, peticion.numero(), plaza.getId());
+
         plaza.setNumero(peticion.numero());
         plaza.setCapacidad(peticion.capacidad());
         plaza.setAdmiteCoche(peticion.admiteCoche());
-        plaza.setPlanta(plantaServicio.buscarPropia(peticion.plantaId()));
+        plaza.setPlanta(planta);
 
         return aRespuesta(plaza, ocupadas);
     }
@@ -220,6 +228,18 @@ public class PlazaServicio {
         return plaza;
     }
 
+    // Como buscarPropia, pero bloqueando la plaza hasta el final de la transacción. Lo usan
+    // el alta de contrato y el cambio de plaza antes de comprobar la capacidad.
+    public Plaza buscarPropiaBloqueada(Long id) {
+        Plaza plaza = plazaRepositorio.findBloqueadaById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No existe la plaza con id " + id));
+
+        plantaServicio.buscarPropia(plaza.getPlanta().getId());
+
+        return plaza;
+    }
+
     // Medias plazas ocupadas por los contratos activos de una plaza.
     // Público para que el servicio de contratos no duplique el cálculo.
     public int mediasOcupadas(Plaza plaza) {
@@ -227,6 +247,27 @@ public class PlazaServicio {
     }
 
     // Métodos internos
+
+    // Un número repetido en la planta: 409 con un mensaje claro, en lugar del genérico
+    // de la clave única. idExcluido es la plaza que se modifica, o null en un alta.
+    private void comprobarNumeroLibre(Planta planta, String numero, Long idExcluido) {
+        boolean repetido = idExcluido == null
+                ? plazaRepositorio.existsByPlantaAndNumero(planta, numero)
+                : plazaRepositorio.existsByPlantaAndNumeroAndIdNot(planta, numero, idExcluido);
+
+        if (repetido) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya existe la plaza " + numero + " en la planta " + planta.getIdentificador());
+        }
+    }
+
+    // La regla está en la entidad, Plaza.configuracionValida() (H5)
+    private void comprobarConfiguracion(int capacidad, boolean admiteCoche) {
+        if (!Plaza.configuracionValida(capacidad, admiteCoche)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Una plaza que admite coche necesita al menos 2 medias plazas de capacidad");
+        }
+    }
 
     private List<Contrato> contratosActivos(Plaza plaza) {
         return contratoRepositorio.findByPlazaAndEstado(plaza, EstadoContrato.ACTIVO);

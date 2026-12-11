@@ -12,6 +12,9 @@ import java.util.Optional;
 
 public interface ClienteAparcamientoRepositorio extends JpaRepository<ClienteAparcamiento, Long> {
 
+    // Para saber si un aparcamiento se puede borrar
+    boolean existsByAparcamiento(Aparcamiento aparcamiento);
+
     Optional<ClienteAparcamiento> findByClienteAndAparcamiento(Usuario cliente, Aparcamiento aparcamiento);
 
     // ¿Es el usuario cliente activo de ese aparcamiento?

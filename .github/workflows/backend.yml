@@ -23,7 +23,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: raiz
-          MYSQL_DATABASE: giapp
+          MYSQL_DATABASE: giapp_test
           MYSQL_USER: giapp
           MYSQL_PASSWORD: giapp
         ports:

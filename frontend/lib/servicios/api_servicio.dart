@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../modelos/aparcamiento.dart';
@@ -15,7 +16,17 @@ import 'api_excepcion.dart';
 import 'formato.dart';
 
 class ApiServicio {
-  static const String urlBase = 'http://localhost:8080';
+  // Dirección de la API. Se puede fijar al compilar con
+  // --dart-define=API_URL=http://...; si no, se elige según la plataforma: el
+  // emulador de Android ve el ordenador como 10.0.2.2, y la web y el
+  // escritorio, como localhost.
+  static const String _urlCompilada = String.fromEnvironment('API_URL');
+
+  static final String urlBase = _urlCompilada.isNotEmpty
+      ? _urlCompilada
+      : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? 'http://10.0.2.2:8080'
+      : 'http://localhost:8080';
 
   String? _token;
   String? _nombre;
@@ -311,9 +322,11 @@ class ApiServicio {
   }
 
   // RF-55: cualquier cliente registrado, solo por su email exacto. 404 si no hay.
-  Future<Usuario> buscarClientePorEmail(String email) async {
+  Future<ClienteEncontrado> buscarClientePorEmail(String email) async {
     final consulta = Uri(queryParameters: {'email': email.trim()}).query;
-    return Usuario.desdeJson(await _get('/api/clientes/buscar?$consulta'));
+    return ClienteEncontrado.desdeJson(
+      await _get('/api/clientes/buscar?$consulta'),
+    );
   }
 
   // RF-01: crea la cuenta y la vincula al aparcamiento. 409 si el email existe.

@@ -28,13 +28,16 @@ import com.giapp.backend.repositorio.UsuarioRepositorio;
 import com.giapp.backend.repositorio.VehiculoRepositorio;
 import com.giapp.backend.servicio.CalculadoraPeriodos;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+// No se ejecuta en el perfil de pruebas: cada prueba crea los datos que necesita
 @Component
+@Profile("!test")
 public class DataInitializer implements CommandLineRunner {
 
     private final UsuarioRepositorio usuarioRepositorio;

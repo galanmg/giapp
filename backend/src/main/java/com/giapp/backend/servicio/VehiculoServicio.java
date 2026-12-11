@@ -97,7 +97,7 @@ public class VehiculoServicio {
     private VehiculoRespuesta crear(Usuario propietario, VehiculoPeticion peticion) {
         String matricula = normalizarMatricula(peticion.matricula());
 
-        if (vehiculoRepositorio.existsByPropietarioAndMatricula(propietario, matricula)) {
+        if (matriculaRepetida(propietario, matricula, null)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Ya hay un vehículo con la matrícula " + matricula + " en esta cuenta");
         }
@@ -111,8 +111,7 @@ public class VehiculoServicio {
     private VehiculoRespuesta modificar(Vehiculo vehiculo, VehiculoPeticion peticion) {
         String matricula = normalizarMatricula(peticion.matricula());
 
-        if (vehiculoRepositorio.existsByPropietarioAndMatriculaAndIdNot(
-                vehiculo.getPropietario(), matricula, vehiculo.getId())) {
+        if (matriculaRepetida(vehiculo.getPropietario(), matricula, vehiculo.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Ya hay un vehículo con la matrícula " + matricula + " en esta cuenta");
         }
@@ -137,6 +136,13 @@ public class VehiculoServicio {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "No se puede eliminar el vehículo " + vehiculo.getMatricula()
                             + " porque tiene un contrato activo. Finaliza antes el contrato");
+        }
+
+        // Los contratos anteriores guardan el vehículo: se conserva para el histórico
+        if (contratoRepositorio.existsByVehiculo(vehiculo)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede eliminar el vehículo " + vehiculo.getMatricula()
+                            + " porque tiene contratos anteriores: se conserva para su histórico");
         }
 
         vehiculoRepositorio.delete(vehiculo);
@@ -178,6 +184,14 @@ public class VehiculoServicio {
     }
 
     // En mayúsculas y sin espacios al principio ni al final
+    // La misma matrícula en la cuenta, aunque cambien los espacios o los guiones (H7).
+    // idExcluido: el vehículo que se está modificando, que no cuenta como repetido.
+    private boolean matriculaRepetida(Usuario propietario, String matricula, Long idExcluido) {
+        return vehiculoRepositorio.findByPropietarioOrderByMatriculaAsc(propietario).stream()
+                .filter(otro -> !otro.getId().equals(idExcluido))
+                .anyMatch(otro -> otro.tieneMatricula(matricula));
+    }
+
     private String normalizarMatricula(String matricula) {
         return matricula.trim().toUpperCase(Locale.ROOT);
     }
