@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
-// Colores y textos de los estados que llegan de la API como enumerados
+import '../../tema.dart';
+
+// Colores y textos de los estados que llegan de la API como enumerados. Los
+// colores son los de los wireframes: verde si está bien, ámbar si está a
+// medias o pendiente, rojo si hay un problema, azul si está en vigor y gris si
+// ya no cuenta.
 
 // Situación de una plaza (RF-16)
 Color colorSituacion(String situacion) {
   return switch (situacion) {
-    'LIBRE' => Colors.green.shade700,
-    'PARCIAL' => Colors.amber.shade800,
-    'COMPLETA' => Colors.red.shade700,
-    _ => Colors.grey.shade600,
+    'LIBRE' => ColoresGiapp.ok,
+    'PARCIAL' => ColoresGiapp.aviso,
+    'COMPLETA' => ColoresGiapp.mal,
+    _ => ColoresGiapp.gris,
   };
 }
 
@@ -22,12 +27,13 @@ String textoSituacion(String situacion) {
   };
 }
 
-// Estado de un contrato
+// Estado de un contrato. Activo va en azul, como en los wireframes: el verde
+// queda para lo que está pagado o libre.
 Color colorEstadoContrato(String estado) {
   return switch (estado) {
-    'ACTIVO' => Colors.green.shade700,
-    'RESCINDIDO' => Colors.red.shade700,
-    _ => Colors.grey.shade600,
+    'ACTIVO' => ColoresGiapp.azulHondo,
+    'RESCINDIDO' => ColoresGiapp.mal,
+    _ => ColoresGiapp.gris,
   };
 }
 
@@ -56,10 +62,10 @@ String textoPeriodicidad(String periodicidad) {
 // Estado de un recibo
 Color colorEstadoRecibo(String estado) {
   return switch (estado) {
-    'PAGADO' => Colors.green.shade700,
-    'PENDIENTE' => Colors.amber.shade800,
-    'IMPAGADO' => Colors.red.shade700,
-    _ => Colors.grey.shade600,
+    'PAGADO' => ColoresGiapp.ok,
+    'PENDIENTE' => ColoresGiapp.aviso,
+    'IMPAGADO' => ColoresGiapp.mal,
+    _ => ColoresGiapp.gris,
   };
 }
 
@@ -81,7 +87,18 @@ String textoFormaPago(String formaPago) {
   };
 }
 
-// Etiqueta de color con el texto de un estado
+// El fondo claro que acompaña a cada color de estado en los wireframes
+Color fondoDeEstado(Color color) {
+  return switch (color) {
+    ColoresGiapp.ok => ColoresGiapp.okFondo,
+    ColoresGiapp.aviso => ColoresGiapp.avisoFondo,
+    ColoresGiapp.mal => ColoresGiapp.malFondo,
+    ColoresGiapp.azulHondo => ColoresGiapp.azulSuave,
+    _ => color.withValues(alpha: 0.12),
+  };
+}
+
+// Etiqueta con el texto de un estado sobre su fondo de color
 class EtiquetaEstado extends StatelessWidget {
   final String texto;
   final Color color;
@@ -91,15 +108,18 @@ class EtiquetaEstado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color),
+        color: fondoDeEstado(color),
+        borderRadius: BorderRadius.circular(3),
       ),
       child: Text(
         texto,
-        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          color: color,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

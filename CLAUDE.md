@@ -355,6 +355,15 @@ Credenciales de prueba (las crea `DataInitializer`): `gestor@giapp.com`,
 - Una sección con `Scaffold` propio y botón flotante se declara con
   `conBotonFlotante: true`, para que sus avisos no tapen el botón.
 - Las pantallas se prueban a 360 px de ancho, además de en escritorio.
+- El aspecto es el de los wireframes de la E2 (`docs/wireframes/estilos.css`) y
+  está entero en `lib/tema.dart`: la paleta en `ColoresGiapp`, Barlow para el
+  texto y Barlow Semi Condensed para títulos y botones (ficheros en
+  `assets/fuentes`, licencia OFL). **Ninguna pantalla escribe colores a mano**
+  (`Colors.green`, `Color(0x...)`): se usan `ColoresGiapp` o el tema.
+- Para revisar la interfaz: `flutter test test_capturas --update-goldens` desde
+  `frontend/` guarda cada pantalla en PNG (360 y 1280 px) en
+  `test_capturas/capturas/`, con respuestas grabadas de la API en
+  `test_capturas/datos/`. No corre en CI.
 
 ## Git e integración continua
 

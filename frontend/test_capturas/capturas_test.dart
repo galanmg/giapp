@@ -60,27 +60,38 @@ http.Response _respuesta(File fichero) => http.Response.bytes(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
-// Sin esto, las pruebas pintan cada letra como un cuadrado
+// Sin esto, las pruebas pintan cada letra como un cuadrado: las fuentes del
+// pubspec no se cargan solas en una prueba
 Future<void> _cargarFuentes() async {
-  final fuentes =
+  final material =
       '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 
-  Future<ByteData> leer(String nombre) async =>
-      ByteData.sublistView(File('$fuentes/$nombre').readAsBytesSync());
-
-  final roboto = FontLoader('Roboto');
-  for (final nombre in [
-    'roboto-regular.ttf',
-    'roboto-medium.ttf',
-    'roboto-bold.ttf',
-  ]) {
-    roboto.addFont(leer(nombre));
+  Future<void> cargar(String familia, List<String> ficheros) async {
+    final cargador = FontLoader(familia);
+    for (final fichero in ficheros) {
+      cargador.addFont(
+        Future.value(ByteData.sublistView(File(fichero).readAsBytesSync())),
+      );
+    }
+    await cargador.load();
   }
-  await roboto.load();
 
-  final iconos = FontLoader('MaterialIcons')
-    ..addFont(leer('materialicons-regular.otf'));
-  await iconos.load();
+  await cargar('Barlow', [
+    'assets/fuentes/Barlow-Regular.ttf',
+    'assets/fuentes/Barlow-Medium.ttf',
+    'assets/fuentes/Barlow-SemiBold.ttf',
+  ]);
+  await cargar('BarlowSemiCondensed', [
+    'assets/fuentes/BarlowSemiCondensed-SemiBold.ttf',
+    'assets/fuentes/BarlowSemiCondensed-Bold.ttf',
+  ]);
+  // Roboto, por si algún widget de Material no hereda la fuente del tema
+  await cargar('Roboto', [
+    '$material/roboto-regular.ttf',
+    '$material/roboto-medium.ttf',
+    '$material/roboto-bold.ttf',
+  ]);
+  await cargar('MaterialIcons', ['$material/materialicons-regular.otf']);
 }
 
 // Más altas que una pantalla real, para ver las listas enteras en una imagen

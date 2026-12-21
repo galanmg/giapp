@@ -6,6 +6,7 @@ import '../modelos/promocion.dart';
 import '../modelos/tarifa.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
+import '../tema.dart';
 import 'comunes/confirmar.dart';
 import 'comunes/dialogo_aparcamiento.dart';
 import 'comunes/envio_formulario.dart';
@@ -499,10 +500,10 @@ class _PantallaAparcamientoState extends State<PantallaAparcamiento> {
 
   Widget _filaTarifa(Tarifa tarifa, {required bool vigente}) {
     final (texto, color) = vigente
-        ? ('Vigente', Colors.green.shade700)
+        ? ('Vigente', ColoresGiapp.azulHondo)
         : _esFutura(tarifa.vigenteDesde)
-        ? ('Programada', Colors.amber.shade800)
-        : ('Anterior', Colors.grey.shade600);
+        ? ('Programada', ColoresGiapp.aviso)
+        : ('Anterior', ColoresGiapp.gris);
 
     return ListTile(
       leading: Icon(
@@ -532,10 +533,10 @@ class _PantallaAparcamientoState extends State<PantallaAparcamiento> {
 
   Widget _filaPromocion(Promocion promocion) {
     final (texto, color) = !promocion.activa
-        ? ('Inactiva', Colors.grey.shade600)
+        ? ('Inactiva', ColoresGiapp.gris)
         : promocion.caducada
-        ? ('Caducada', Colors.red.shade700)
-        : ('Activa', Colors.green.shade700);
+        ? ('Caducada', ColoresGiapp.mal)
+        : ('Activa', ColoresGiapp.azulHondo);
 
     return ListTile(
       // Pulsar la fila abre la modificación
