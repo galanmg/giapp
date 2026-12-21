@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../modelos/cambio_plaza.dart';
 import '../modelos/contrato.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
 import 'comunes/estados.dart';
+import 'comunes/historico_plazas.dart';
 import 'comunes/vista_error.dart';
 
 // Sección Mis contratos del cliente (RF-27): sus contratos de todos los
-// aparcamientos en los que es cliente, los activos primero.
+// aparcamientos en los que es cliente, los activos primero. Si un contrato ha
+// cambiado de plaza, su tarjeta muestra los cambios (RF-24).
 class PantallaMisContratos extends StatefulWidget {
   const PantallaMisContratos({super.key});
 
@@ -18,10 +21,15 @@ class PantallaMisContratos extends StatefulWidget {
 class _PantallaMisContratosState extends State<PantallaMisContratos> {
   late Future<List<Contrato>> _contratos = api.obtenerMisContratos();
 
+  // RF-24. El histórico de cada contrato, pedido una vez por contrato y no en
+  // cada repintado. Se vacía al recargar.
+  final Map<int, Future<List<CambioPlaza>>> _cambios = {};
+
   Future<void> _recargar() async {
     final nuevos = api.obtenerMisContratos();
     setState(() {
       _contratos = nuevos;
+      _cambios.clear();
     });
     await nuevos.then((_) {}, onError: (_) {});
   }
@@ -112,6 +120,13 @@ class _PantallaMisContratosState extends State<PantallaMisContratos> {
             ),
             Text('Entrada el ${formatearFecha(contrato.fechaInicio)}'),
             if (fechaFin != null) Text('Baja el ${formatearFecha(fechaFin)}'),
+            HistoricoPlazas(
+              cambios: _cambios.putIfAbsent(
+                contrato.id,
+                () => api.obtenerMisCambiosPlaza(contrato.id),
+              ),
+              ocultarSiVacio: true,
+            ),
           ],
         ),
       ),
