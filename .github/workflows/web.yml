@@ -1,0 +1,83 @@
+name: Publicar la web
+
+# Publica la app web en GitHub Pages (https://galanmg.github.io/giapp/) cada vez
+# que cambia el frontend en main, o a mano desde la pestaña Actions.
+#
+# Necesita:
+# - Settings > Pages > Source: «GitHub Actions».
+# - Settings > Secrets and variables > Actions > Variables: API_URL, la
+#   dirección pública de la API (https://...railway.app), sin barra final.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una publicación cada vez; si llega otra, espera a que acabe la que va
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  compilar:
+    name: Compilar la web
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      # Sin la dirección, la web llamaría a localhost y no funcionaría
+      - name: Comprobar que está la variable API_URL
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::Falta la variable API_URL del repositorio"
+            exit 1
+          fi
+
+      - name: Preparar Flutter 3.47.5
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Descargar las dependencias
+        run: flutter pub get --enforce-lockfile
+
+      # --base-href: en GitHub Pages la web vive en /giapp/, no en la raíz
+      - name: Compilar
+        run: >
+          flutter build web --release
+          --base-href /giapp/
+          --dart-define=API_URL=${{ vars.API_URL }}
+
+      - name: Preparar la publicación
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/build/web
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: publicacion
+        uses: actions/deploy-pages@v4
