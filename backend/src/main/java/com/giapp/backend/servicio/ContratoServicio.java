@@ -1,9 +1,11 @@
 package com.giapp.backend.servicio;
 
+import com.giapp.backend.dto.CambioPlazaRespuesta;
 import com.giapp.backend.dto.ContratoFinalizarPeticion;
 import com.giapp.backend.dto.ContratoPeticion;
 import com.giapp.backend.dto.ContratoRespuesta;
 import com.giapp.backend.modelo.Aparcamiento;
+import com.giapp.backend.modelo.CambioPlaza;
 import com.giapp.backend.modelo.Contrato;
 import com.giapp.backend.modelo.Plaza;
 import com.giapp.backend.modelo.TarifaAlquiler;
@@ -11,6 +13,7 @@ import com.giapp.backend.modelo.Usuario;
 import com.giapp.backend.modelo.Vehiculo;
 import com.giapp.backend.modelo.enums.EstadoContrato;
 import com.giapp.backend.modelo.enums.TipoVehiculo;
+import com.giapp.backend.repositorio.CambioPlazaRepositorio;
 import com.giapp.backend.repositorio.ClienteAparcamientoRepositorio;
 import com.giapp.backend.repositorio.ContratoRepositorio;
 import com.giapp.backend.repositorio.TarifaAlquilerRepositorio;
@@ -45,6 +48,7 @@ public class ContratoServicio {
     private final UsuarioActualServicio usuarioActualServicio;
     private final ReciboServicio reciboServicio;
     private final PromocionServicio promocionServicio;
+    private final CambioPlazaRepositorio cambioPlazaRepositorio;
 
     public ContratoServicio(ContratoRepositorio contratoRepositorio,
                             VehiculoRepositorio vehiculoRepositorio,
@@ -55,7 +59,8 @@ public class ContratoServicio {
                             AparcamientoServicio aparcamientoServicio,
                             UsuarioActualServicio usuarioActualServicio,
                             ReciboServicio reciboServicio,
-                            PromocionServicio promocionServicio) {
+                            PromocionServicio promocionServicio,
+                            CambioPlazaRepositorio cambioPlazaRepositorio) {
         this.contratoRepositorio = contratoRepositorio;
         this.vehiculoRepositorio = vehiculoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -66,6 +71,7 @@ public class ContratoServicio {
         this.usuarioActualServicio = usuarioActualServicio;
         this.reciboServicio = reciboServicio;
         this.promocionServicio = promocionServicio;
+        this.cambioPlazaRepositorio = cambioPlazaRepositorio;
     }
 
     // ---- Gestor ----
@@ -173,7 +179,8 @@ public class ContratoServicio {
 
     // RF-24. Solo dentro del mismo aparcamiento: cambiar de aparcamiento es
     // finalizar este contrato y crear otro con la tarifa del nuevo.
-    // Pendiente: no se guarda el histórico de plazas anteriores.
+    // El cambio queda en el histórico (CambioPlaza) con la fecha de hoy: como las
+    // bajas, el cambio es inmediato.
     // La plaza nueva se bloquea igual que en el alta.
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContratoRespuesta cambiarPlaza(Long id, Long plazaId) {
@@ -195,9 +202,15 @@ public class ContratoServicio {
 
         comprobarQueCabe(nueva, contrato.getVehiculo());
 
-        contrato.setPlaza(nueva);
+        cambioPlazaRepositorio.save(contrato.cambiarPlaza(nueva, LocalDate.now()));
 
         return aRespuesta(contrato);
+    }
+
+    // RF-24: el histórico de plazas de un contrato de mis aparcamientos
+    @Transactional(readOnly = true)
+    public List<CambioPlazaRespuesta> listarCambiosPlaza(Long id) {
+        return cambiosPlazaDe(buscarPropio(id));
     }
 
     // ---- Usuario autenticado ----
@@ -211,7 +224,29 @@ public class ContratoServicio {
                 .toList();
     }
 
+    // El histórico de plazas de un contrato propio. 404 si no existe; 403 si es de otro titular
+    @Transactional(readOnly = true)
+    public List<CambioPlazaRespuesta> listarCambiosPlazaPropios(Long id) {
+        Contrato contrato = contratoRepositorio.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No existe el contrato con id " + id));
+
+        if (!contrato.getTitular().getId().equals(usuarioActualServicio.obtener().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "El contrato " + id + " no es tuyo");
+        }
+
+        return cambiosPlazaDe(contrato);
+    }
+
     // Metodos internos
+
+    private List<CambioPlazaRespuesta> cambiosPlazaDe(Contrato contrato) {
+        return cambioPlazaRepositorio.findByContratoOrderByIdAsc(contrato)
+                .stream()
+                .map(this::aRespuesta)
+                .toList();
+    }
 
     // La regla de las medias plazas está en Plaza.admite(); aquí solo se aplica
     private void comprobarQueCabe(Plaza plaza, Vehiculo vehiculo) {
@@ -291,5 +326,17 @@ public class ContratoServicio {
                 plaza.getNumero(),
                 contrato.getVehiculo().getMatricula(),
                 contrato.ocupacion());
+    }
+
+    private CambioPlazaRespuesta aRespuesta(CambioPlaza cambio) {
+        Plaza anterior = cambio.getPlazaAnterior();
+        Plaza nueva = cambio.getPlazaNueva();
+
+        return new CambioPlazaRespuesta(
+                cambio.getFecha(),
+                anterior.getPlanta().getIdentificador(),
+                anterior.getNumero(),
+                nueva.getPlanta().getIdentificador(),
+                nueva.getNumero());
     }
 }

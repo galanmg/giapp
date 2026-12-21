@@ -1,5 +1,6 @@
 package com.giapp.backend.servicio;
 
+import com.giapp.backend.dto.CambioPlazaRespuesta;
 import com.giapp.backend.dto.ContratoFinalizarPeticion;
 import com.giapp.backend.dto.ContratoPeticion;
 import com.giapp.backend.dto.ContratoRespuesta;
@@ -218,6 +219,40 @@ class ContratoServicioIntegracionTest {
         assertEquals(esperados, reciboRepositorio.buscarPeriodosFacturados(List.of(contrato)).size());
     }
 
+    @Test
+    @DisplayName("Cada cambio de plaza queda en el histórico, en orden, y solo lo ve su titular (RF-24)")
+    void historicoDeCambiosDePlaza() {
+        Escenario e = crearEscenario();
+        Plaza primera = plazaRepositorio.save(new Plaza("H-1", 2, true, e.planta()));
+        Plaza segunda = plazaRepositorio.save(new Plaza("H-2", 2, true, e.planta()));
+        Plaza tercera = plazaRepositorio.save(new Plaza("H-3", 2, true, e.planta()));
+        autenticar(e.gestor());
+
+        ContratoRespuesta contrato = contratoServicio.crear(peticion(e.clienteA(), e.motoA(), primera));
+        assertEquals(0, contratoServicio.listarCambiosPlaza(contrato.id()).size(),
+                "un contrato recién creado no tiene cambios");
+
+        contratoServicio.cambiarPlaza(contrato.id(), segunda.getId());
+        contratoServicio.cambiarPlaza(contrato.id(), tercera.getId());
+
+        List<CambioPlazaRespuesta> cambios = contratoServicio.listarCambiosPlaza(contrato.id());
+        assertEquals(2, cambios.size());
+        assertEquals("H-1", cambios.get(0).plazaAnterior());
+        assertEquals("H-2", cambios.get(0).plazaNueva());
+        assertEquals("H-2", cambios.get(1).plazaAnterior());
+        assertEquals("H-3", cambios.get(1).plazaNueva());
+        assertEquals(LocalDate.now(), cambios.get(1).fecha());
+
+        // El titular ve su histórico; otro cliente del mismo aparcamiento, no
+        autenticar(e.clienteA());
+        assertEquals(2, contratoServicio.listarCambiosPlazaPropios(contrato.id()).size());
+
+        autenticar(e.clienteB());
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> contratoServicio.listarCambiosPlazaPropios(contrato.id()));
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+    }
+
     // ---- Preparación ----
 
     private Escenario crearEscenario() {
@@ -248,9 +283,9 @@ class ContratoServicioIntegracionTest {
     }
 
     // El servicio lee el usuario autenticado de Spring Security, que es de cada hilo
-    private void autenticar(Usuario gestor) {
+    private void autenticar(Usuario usuario) {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                gestor.getEmail(), null, List.of(new SimpleGrantedAuthority("ROLE_GESTOR"))));
+                usuario.getEmail(), null, List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol()))));
     }
 
     private ContratoPeticion peticion(Usuario titular, Vehiculo vehiculo, Plaza plaza) {
