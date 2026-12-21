@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../servicios/api_servicio.dart';
+import '../tema.dart';
 import 'comunes/mensajes.dart';
+import 'comunes/navegacion_adaptable.dart';
 import 'pantalla_inicio_cliente.dart';
 import 'pantalla_inicio_gestor.dart';
 import 'pantalla_registro.dart';
@@ -78,79 +80,149 @@ class _PantallaLoginState extends State<PantallaLogin> {
     super.dispose();
   }
 
+  // Como el wireframe P01: en escritorio, el panel azul con la marca a la
+  // izquierda y el formulario a la derecha; en el móvil, la marca en una
+  // franja azul arriba
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      body: LayoutBuilder(
+        builder: (context, restricciones) {
+          if (restricciones.maxWidth >= NavegacionAdaptable.anchoMenuLateral) {
+            return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.local_parking, size: 64),
-                const SizedBox(height: 8),
-                Text(
-                  'GIAPP',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Gestión Integral de Aparcamientos',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                TextField(
-                  controller: _emailControlador,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _passwordControlador,
-                  decoration: const InputDecoration(
-                    labelText: 'Contraseña',
-                    border: OutlineInputBorder(),
-                  ),
-                  obscureText: true,
-                  onSubmitted: (_) => _entrar(),
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _cargando ? null : _entrar,
-                  child: _cargando
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Entrar'),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                Expanded(flex: 5, child: _panelMarca()),
+                Expanded(
+                  flex: 6,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(40),
+                      child: _formulario(),
                     ),
                   ),
-                ],
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: _cargando ? null : _irARegistro,
-                  child: const Text('¿No tienes cuenta? Regístrate'),
+                ),
+              ],
+            );
+          }
+
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: ColoresGiapp.azul,
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    24 + MediaQuery.paddingOf(context).top,
+                    24,
+                    24,
+                  ),
+                  child: const Align(
+                    alignment: Alignment.centerLeft,
+                    child: MarcaGiapp(escala: 1.2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: _formulario(),
+                  ),
                 ),
               ],
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _panelMarca() {
+    const tenue = TextStyle(
+      color: Color(0xB8F2F4F0),
+      fontSize: 15,
+      height: 1.5,
+    );
+
+    return Container(
+      color: ColoresGiapp.azul,
+      padding: const EdgeInsets.fromLTRB(44, 48, 44, 48),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MarcaGiapp(escala: 1.35),
+          SizedBox(height: 8),
+          Text('Gestión integral de aparcamientos', style: tenue),
+          Spacer(),
+          SizedBox(
+            width: 320,
+            child: Text(
+              'Plazas, clientes, contratos y recibos de tus aparcamientos, '
+              'desde el móvil o el ordenador.',
+              style: tenue,
+            ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+
+  Widget _formulario() {
+    final textos = Theme.of(context).textTheme;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 384),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Acceso', style: textos.displaySmall),
+          const SizedBox(height: 8),
+          const Text(
+            'Entra con tu correo y tu contraseña.',
+            style: TextStyle(color: ColoresGiapp.gris, fontSize: 16),
+          ),
+          const SizedBox(height: 28),
+          TextField(
+            controller: _emailControlador,
+            decoration: const InputDecoration(labelText: 'Email'),
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _passwordControlador,
+            decoration: const InputDecoration(labelText: 'Contraseña'),
+            obscureText: true,
+            onSubmitted: (_) => _entrar(),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _cargando ? null : _entrar,
+            child: _cargando
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Entrar'),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: ColoresGiapp.mal),
+            ),
+          ],
+          const SizedBox(height: 24),
+          const Divider(color: ColoresGiapp.borde, height: 1),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _cargando ? null : _irARegistro,
+            child: const Text('¿No tienes cuenta? Regístrate'),
+          ),
+        ],
       ),
     );
   }
