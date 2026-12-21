@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/main.dart';
@@ -83,7 +84,8 @@ Future<void> _cargarFuentes() async {
   await iconos.load();
 }
 
-const _anchos = {'movil': Size(360, 760), 'escritorio': Size(1280, 800)};
+// Más altas que una pantalla real, para ver las listas enteras en una imagen
+const _anchos = {'movil': Size(360, 900), 'escritorio': Size(1280, 900)};
 
 void main() {
   setUpAll(_cargarFuentes);
@@ -122,24 +124,79 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
 
-        await http.runWithClient(() => cuerpo(tester), () => _apiSimulada);
+        // En las pruebas, Flutter pinta las sombras como líneas negras gruesas.
+        // Hay que dejarlo como estaba al terminar, o la prueba falla.
+        debugDisableShadows = false;
+        try {
+          await http.runWithClient(() => cuerpo(tester), () => _apiSimulada);
+        } finally {
+          debugDisableShadows = true;
+        }
       });
     }
 
-    prueba('Gestor: contrato con cambios de plaza', (tester) async {
-      await entrar(tester, 'gestor@giapp.com');
-      await tester.tap(find.text('Contratos').last);
+    Future<void> tocar(WidgetTester tester, Finder donde) async {
+      await tester.tap(donde);
       await tester.pumpAndSettle();
-      await captura(tester, '${ancho}_gestor_contratos');
+    }
 
-      await tester.tap(find.textContaining('Miguel Ruiz'));
+    Future<void> volver(WidgetTester tester) async {
+      await tocar(tester, find.byType(BackButton).last);
+    }
+
+    prueba('Acceso y registro', (tester) async {
+      api.cerrarSesion();
+      await tester.pumpWidget(const AplicacionGiapp());
       await tester.pumpAndSettle();
-      await captura(tester, '${ancho}_gestor_detalle_contrato');
+      await captura(tester, '${ancho}_01_acceso');
+
+      await tocar(tester, find.text('¿No tienes cuenta? Regístrate'));
+      await captura(tester, '${ancho}_02_registro');
     });
 
-    prueba('Cliente: mis contratos', (tester) async {
+    prueba('Recorrido del gestor', (tester) async {
+      await entrar(tester, 'gestor@giapp.com');
+      await captura(tester, '${ancho}_10_gestor_plazas');
+
+      await tocar(tester, find.text('S1-02').first);
+      await captura(tester, '${ancho}_11_gestor_ficha_plaza');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+
+      await tocar(tester, find.text('Clientes').last);
+      await captura(tester, '${ancho}_12_gestor_clientes');
+      await tocar(tester, find.textContaining('Miguel').first);
+      await captura(tester, '${ancho}_13_gestor_detalle_cliente');
+      await volver(tester);
+
+      await tocar(tester, find.text('Contratos').last);
+      await captura(tester, '${ancho}_14_gestor_contratos');
+      await tocar(tester, find.textContaining('Miguel Ruiz'));
+      await captura(tester, '${ancho}_15_gestor_detalle_contrato');
+      await volver(tester);
+      await tocar(tester, find.text('Nuevo contrato'));
+      await captura(tester, '${ancho}_16_gestor_nuevo_contrato');
+      await volver(tester);
+
+      await tocar(tester, find.text('Recibos').last);
+      await captura(tester, '${ancho}_17_gestor_recibos');
+
+      await tocar(tester, find.text('Aparcamiento').last);
+      await captura(tester, '${ancho}_18_gestor_aparcamiento');
+
+      await tocar(tester, find.byTooltip('Mi perfil'));
+      await captura(tester, '${ancho}_19_perfil');
+    });
+
+    prueba('Recorrido del cliente', (tester) async {
       await entrar(tester, 'miguel@giapp.com');
-      await captura(tester, '${ancho}_cliente_mis_contratos');
+      await captura(tester, '${ancho}_20_cliente_mis_contratos');
+
+      await tocar(tester, find.text('Mis recibos').last);
+      await captura(tester, '${ancho}_21_cliente_mis_recibos');
+
+      await tocar(tester, find.text('Mis vehículos').last);
+      await captura(tester, '${ancho}_22_cliente_mis_vehiculos');
     });
   }
 }
