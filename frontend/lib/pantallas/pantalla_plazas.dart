@@ -262,24 +262,15 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
     );
   }
 
-  // Nombre del aparcamiento y botón de recargar: en escritorio, con ratón,
-  // tirar hacia abajo no funciona y hace falta el botón
+  // Botón de recargar: en escritorio, con ratón, tirar hacia abajo no funciona
+  // y hace falta el botón. El nombre del aparcamiento ya está en la cabecera de
+  // la pantalla de inicio.
   Widget _cabecera() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          // Como mucho dos líneas: en un móvil, al lado de los botones, un nombre
-          // largo se partía en decenas de líneas y desbordaba la sección
-          Expanded(
-            child: Text(
-              widget.aparcamiento.nombre,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
           IconButton(
             onPressed: _recargar,
             icon: const Icon(Icons.refresh),

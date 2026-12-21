@@ -145,6 +145,16 @@ void main() {
       });
     }
 
+    // Una sección o «Mi perfil»: en el móvil son iconos con descripción
+    // emergente (la etiqueta puede ser otra, como «Parking»); en escritorio,
+    // textos del panel lateral
+    Finder opcion(String nombre) {
+      final porDescripcion = find.byTooltip(nombre);
+      return porDescripcion.evaluate().isNotEmpty
+          ? porDescripcion.first
+          : find.text(nombre).first;
+    }
+
     Future<void> tocar(WidgetTester tester, Finder donde) async {
       await tester.tap(donde);
       await tester.pumpAndSettle();
@@ -173,13 +183,13 @@ void main() {
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
-      await tocar(tester, find.text('Clientes').last);
+      await tocar(tester, opcion('Clientes'));
       await captura(tester, '${ancho}_12_gestor_clientes');
       await tocar(tester, find.textContaining('Miguel').first);
       await captura(tester, '${ancho}_13_gestor_detalle_cliente');
       await volver(tester);
 
-      await tocar(tester, find.text('Contratos').last);
+      await tocar(tester, opcion('Contratos'));
       await captura(tester, '${ancho}_14_gestor_contratos');
       await tocar(tester, find.textContaining('Miguel Ruiz'));
       await captura(tester, '${ancho}_15_gestor_detalle_contrato');
@@ -188,13 +198,13 @@ void main() {
       await captura(tester, '${ancho}_16_gestor_nuevo_contrato');
       await volver(tester);
 
-      await tocar(tester, find.text('Recibos').last);
+      await tocar(tester, opcion('Recibos'));
       await captura(tester, '${ancho}_17_gestor_recibos');
 
-      await tocar(tester, find.text('Aparcamiento').last);
+      await tocar(tester, opcion('Aparcamiento'));
       await captura(tester, '${ancho}_18_gestor_aparcamiento');
 
-      await tocar(tester, find.byTooltip('Mi perfil'));
+      await tocar(tester, opcion('Mi perfil'));
       await captura(tester, '${ancho}_19_perfil');
     });
 
@@ -202,10 +212,10 @@ void main() {
       await entrar(tester, 'miguel@giapp.com');
       await captura(tester, '${ancho}_20_cliente_mis_contratos');
 
-      await tocar(tester, find.text('Mis recibos').last);
+      await tocar(tester, opcion('Mis recibos'));
       await captura(tester, '${ancho}_21_cliente_mis_recibos');
 
-      await tocar(tester, find.text('Mis vehículos').last);
+      await tocar(tester, opcion('Mis vehículos'));
       await captura(tester, '${ancho}_22_cliente_mis_vehiculos');
     });
   }

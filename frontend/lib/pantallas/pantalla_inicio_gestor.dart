@@ -71,14 +71,14 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
-            appBar: _barraSuperior(const []),
+            appBar: _barraSuperior(),
             body: const Center(child: CircularProgressIndicator()),
           );
         }
 
         if (snapshot.hasError) {
           return Scaffold(
-            appBar: _barraSuperior(const []),
+            appBar: _barraSuperior(),
             body: VistaError(error: snapshot.error, alReintentar: _recargar),
           );
         }
@@ -91,7 +91,7 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
 
         if (aparcamientos.isEmpty || actual == null) {
           return Scaffold(
-            appBar: _barraSuperior(const []),
+            appBar: _barraSuperior(),
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -116,7 +116,14 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
         }
 
         return NavegacionAdaptable(
-          barraSuperior: _barraSuperior(aparcamientos, actual),
+          contexto: actual.nombre,
+          // Con un solo aparcamiento no hay nada que elegir
+          selector: aparcamientos.length > 1
+              ? (sobreAzul) =>
+                    _selectorAparcamiento(aparcamientos, actual, sobreAzul)
+              : null,
+          // Al volver del perfil se repinta, por si ha cambiado el nombre
+          alVolverDelPerfil: () => setState(() {}),
           indice: _indice,
           alCambiar: (indice) => setState(() => _indice = indice),
           // Al cambiar de aparcamiento, la sección se crea de nuevo y recarga
@@ -148,6 +155,8 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
             Seccion(
               icono: Icons.local_parking,
               etiqueta: 'Aparcamiento',
+              // «Aparcamiento» no cabe en la barra inferior a 360 px
+              etiquetaCorta: 'Parking',
               construir: () => PantallaAparcamiento(
                 aparcamiento: actual,
                 alCambiarAparcamientos: _alCambiarAparcamientos,
@@ -159,48 +168,63 @@ class _PantallaInicioGestorState extends State<PantallaInicioGestor> {
     );
   }
 
-  PreferredSizeWidget _barraSuperior(
-    List<Aparcamiento> aparcamientos, [
-    Aparcamiento? actual,
-  ]) {
+  // Mientras carga, si hay un error o si aún no tiene aparcamientos
+  PreferredSizeWidget _barraSuperior() {
     return AppBar(
-      title: Text(api.nombre ?? ''),
+      title: const Text('GIAPP'),
       actions: [
-        // Con un solo aparcamiento no hay nada que elegir
-        if (actual != null && aparcamientos.length > 1)
-          _selectorAparcamiento(aparcamientos, actual),
-        // Al volver del perfil se repinta la barra, por si ha cambiado el nombre
         BotonPerfil(alVolver: () => setState(() {})),
         const BotonCerrarSesion(),
       ],
     );
   }
 
+  // En el móvil, un icono en la barra azul que abre la lista (el nombre ya
+  // sale bajo el título); en escritorio, un desplegable en la cabecera
   Widget _selectorAparcamiento(
     List<Aparcamiento> aparcamientos,
     Aparcamiento actual,
+    bool sobreAzul,
   ) {
+    void elegir(int? id) => _elegir(
+      aparcamientos.firstWhere((aparcamiento) => aparcamiento.id == id),
+    );
+
+    if (sobreAzul) {
+      return PopupMenuButton<int>(
+        icon: const Icon(Icons.swap_horiz),
+        tooltip: 'Cambiar de aparcamiento',
+        initialValue: actual.id,
+        onSelected: elegir,
+        itemBuilder: (_) => [
+          for (final aparcamiento in aparcamientos)
+            PopupMenuItem(
+              value: aparcamiento.id,
+              child: Text(aparcamiento.nombre),
+            ),
+        ],
+      );
+    }
+
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 220),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: actual.id,
-          isExpanded: true,
-          icon: const Icon(Icons.arrow_drop_down),
-          onChanged: (id) => _elegir(
-            aparcamientos.firstWhere((aparcamiento) => aparcamiento.id == id),
-          ),
-          items: [
-            for (final aparcamiento in aparcamientos)
-              DropdownMenuItem(
-                value: aparcamiento.id,
-                child: Text(
-                  aparcamiento.nombre,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
+      constraints: const BoxConstraints(maxWidth: 260),
+      child: DropdownButtonFormField<int>(
+        // Con la clave se rehace al elegir otro: initialValue solo se lee al crearlo
+        key: ValueKey(actual.id),
+        initialValue: actual.id,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Aparcamiento',
+          isDense: true,
         ),
+        onChanged: elegir,
+        items: [
+          for (final aparcamiento in aparcamientos)
+            DropdownMenuItem(
+              value: aparcamiento.id,
+              child: Text(aparcamiento.nombre, overflow: TextOverflow.ellipsis),
+            ),
+        ],
       ),
     );
   }

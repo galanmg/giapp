@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../servicios/api_servicio.dart';
 import 'comunes/navegacion_adaptable.dart';
-import 'comunes/sesion.dart';
 import 'pantalla_mis_contratos.dart';
 import 'pantalla_mis_recibos.dart';
 import 'pantalla_mis_vehiculos.dart';
-import 'pantalla_perfil.dart';
 
 // Inicio del cliente: sus contratos, recibos y vehículos. El perfil se abre
 // desde el icono de la barra superior, igual que en el gestor.
@@ -23,15 +20,9 @@ class _PantallaInicioClienteState extends State<PantallaInicioCliente> {
   @override
   Widget build(BuildContext context) {
     return NavegacionAdaptable(
-      barraSuperior: AppBar(
-        title: Text(api.nombre ?? ''),
-        actions: [
-          // Al volver del perfil se repinta la barra superior, por si ha
-          // cambiado el nombre (api.nombre ya está actualizado)
-          BotonPerfil(alVolver: () => setState(() {})),
-          const BotonCerrarSesion(),
-        ],
-      ),
+      // Al volver del perfil se repinta, por si ha cambiado el nombre
+      // (api.nombre ya está actualizado)
+      alVolverDelPerfil: () => setState(() {}),
       indice: _indice,
       alCambiar: (indice) => setState(() => _indice = indice),
       secciones: [
