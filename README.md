@@ -173,6 +173,52 @@ Cada push a GitHub lanza el workflow de la carpeta que ha cambiado: el del
 backend compila y pasa las pruebas contra un MySQL de servicio, y el del
 frontend pasa el análisis y las pruebas de Flutter.
 
+## Despliegue
+
+| Pieza | Dónde | Cómo se publica |
+|---|---|---|
+| API y MySQL | Railway | Desde GitHub, con `backend/Dockerfile` |
+| App web | GitHub Pages (`https://galanmg.github.io/giapp/`) | Workflow `web.yml`, al cambiar el frontend en `main` |
+| APK de Android | Versiones (*releases*) de GitHub | Workflow `apk.yml`, al subir una etiqueta `vX.Y.Z` |
+
+### API en Railway
+
+1. Nuevo proyecto → **Deploy from GitHub repo** → este repositorio.
+2. En el servicio de la API, *Settings*: **Root Directory** `backend` (Railway
+   encuentra el `Dockerfile`) y **Branch** `main`.
+3. En el proyecto, **+ Create → Database → MySQL**.
+4. En el servicio de la API, *Variables*. Los valores con `${{ }}` son
+   referencias al servicio MySQL, que Railway sustituye:
+
+   | Variable | Valor |
+   |---|---|
+   | `SPRING_DATASOURCE_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}` |
+   | `SPRING_DATASOURCE_USERNAME` | `${{MySQL.MYSQLUSER}}` |
+   | `SPRING_DATASOURCE_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+   | `GIAPP_JWT_SECRETO` | Una clave aleatoria de 32 caracteres o más, distinta de la local |
+   | `GIAPP_JWT_EXPIRACION_MS` | `86400000` (un día) |
+   | `GIAPP_CORS_ORIGENES` | `https://galanmg.github.io` |
+   | `SPRING_JPA_SHOW_SQL` | `false` |
+
+5. *Settings → Networking → Generate Domain*: da la dirección pública de la
+   API (`https://...up.railway.app`). Railway pasa el puerto en `PORT`, que la
+   API ya lee.
+
+La API crea las tablas al arrancar y, con la base de datos vacía, carga los
+mismos datos de prueba que en local (las cuentas de la tabla de arriba).
+Comprobación: `https://<dirección>/swagger-ui.html`.
+
+### Web y APK
+
+1. *Settings → Secrets and variables → Actions → Variables*: `API_URL` con la
+   dirección pública de la API, sin barra final.
+2. *Settings → Pages → Source*: **GitHub Actions**.
+3. La web se publica al llegar a `main` un cambio del frontend, o a mano desde
+   *Actions → Publicar la web → Run workflow*.
+4. El APK: `git tag v1.0.0` y `git push origin v1.0.0`. El workflow crea la
+   versión con `giapp.apk` adjunto. Va firmado con la clave de depuración de
+   Flutter: se instala en el emulador o en un móvil, no vale para Google Play.
+
 ## Documentación
 
 | Documento | Qué contiene |

@@ -1,5 +1,6 @@
 package com.giapp.backend.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,10 +24,18 @@ public class SecurityConfig {
     private final JwtFiltro jwtFiltro;
     private final ManejadorErroresSeguridad manejadorErroresSeguridad;
 
+    // Desde dónde puede llamar a la API un navegador (la app web). En local,
+    // cualquier puerto de localhost; en producción se añade el dominio de la web
+    // publicada con la variable GIAPP_CORS_ORIGENES. La app de Android no pasa
+    // por CORS.
+    private final List<String> origenesPermitidos;
+
     public SecurityConfig(JwtFiltro jwtFiltro,
-                          ManejadorErroresSeguridad manejadorErroresSeguridad) {
+                          ManejadorErroresSeguridad manejadorErroresSeguridad,
+                          @Value("${giapp.cors.origenes}") List<String> origenesPermitidos) {
         this.jwtFiltro = jwtFiltro;
         this.manejadorErroresSeguridad = manejadorErroresSeguridad;
+        this.origenesPermitidos = origenesPermitidos;
     }
 
     @Bean
@@ -71,7 +80,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuracion = new CorsConfiguration();
 
-        configuracion.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        configuracion.setAllowedOriginPatterns(origenesPermitidos);
         configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuracion.setAllowedHeaders(List.of("*"));
 

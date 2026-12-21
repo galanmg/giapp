@@ -4,6 +4,7 @@ import '../modelos/aparcamiento.dart';
 import '../modelos/recibo.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
+import '../tema.dart';
 import 'comunes/estados.dart';
 import 'comunes/mensajes.dart';
 import 'comunes/tarjeta_recibo.dart';
@@ -174,22 +175,14 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
     );
   }
 
+  // Recargar y generar recibos. El nombre del aparcamiento ya está en la
+  // cabecera de la pantalla de inicio.
   Widget _cabecera() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          // Como mucho dos líneas: en un móvil, al lado de los botones, un nombre
-          // largo se partía en decenas de líneas y desbordaba la sección
-          Expanded(
-            child: Text(
-              widget.aparcamiento.nombre,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
           IconButton(
             onPressed: _recargar,
             icon: const Icon(Icons.refresh),
@@ -252,13 +245,12 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
               cifras = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    formatearImporte(ingresos.total),
-                    style: textos.headlineMedium,
-                  ),
+                  Text(formatearImporte(ingresos.total), style: estiloCifra),
+                  const SizedBox(height: 4),
                   Text(
                     '${ingresos.numeroRecibos} '
                     '${ingresos.numeroRecibos == 1 ? 'recibo cobrado' : 'recibos cobrados'}',
+                    style: const TextStyle(color: ColoresGiapp.gris),
                   ),
                 ],
               );
@@ -426,7 +418,6 @@ class _DialogoPagoState extends State<_DialogoPago> {
             child: InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'Fecha de pago',
-                border: OutlineInputBorder(),
                 suffixIcon: Icon(Icons.calendar_today),
               ),
               child: Text(formatearFecha(_fechaPago)),

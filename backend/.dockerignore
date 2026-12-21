@@ -1,0 +1,9 @@
+# Lo que no entra en la imagen. Sobre todo, la configuración local con las
+# credenciales: en producción llegan por variables de entorno.
+src/main/resources/application-local.properties
+target/
+.mvn/
+mvnw
+mvnw.cmd
+*.iml
+.idea/

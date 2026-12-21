@@ -1,0 +1,80 @@
+name: Publicar el APK
+
+# Compila el APK de Android apuntando a la API pública y lo adjunta a una
+# versión (release) de GitHub. Se lanza al subir una etiqueta vX.Y.Z, o a mano
+# desde la pestaña Actions (entonces el APK queda solo como artefacto del
+# flujo, sin versión).
+#
+# Necesita la variable API_URL del repositorio, como la web.
+#
+# El APK va firmado con la clave de depuración de Flutter: sirve para
+# instalarlo en el emulador o en un móvil, no para Google Play.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Compilar y publicar el APK
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Comprobar que está la variable API_URL
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::Falta la variable API_URL del repositorio"
+            exit 1
+          fi
+
+      # Gradle necesita Java 17 o superior
+      - name: Preparar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Preparar Flutter 3.47.5
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Descargar las dependencias
+        run: flutter pub get --enforce-lockfile
+
+      - name: Compilar
+        run: >
+          flutter build apk --release
+          --dart-define=API_URL=${{ vars.API_URL }}
+
+      - name: Renombrar el APK
+        run: mv build/app/outputs/flutter-apk/app-release.apk giapp.apk
+
+      - name: Guardar el APK como artefacto del flujo
+        uses: actions/upload-artifact@v4
+        with:
+          name: giapp-apk
+          path: frontend/giapp.apk
+
+      - name: Crear la versión con el APK
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" giapp.apk
+          --title "GIAPP $GITHUB_REF_NAME"
+          --notes "APK de Android que se conecta a la API publicada. Firmado con la clave de depuración: para el emulador o un móvil, no para Google Play."

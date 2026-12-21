@@ -44,10 +44,7 @@ Widget _selectorPlanta({
     child: DropdownButtonFormField<int>(
       initialValue: valor,
       isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Planta',
-        border: OutlineInputBorder(),
-      ),
+      decoration: const InputDecoration(labelText: 'Planta'),
       items: [
         for (final planta in plantas)
           DropdownMenuItem(

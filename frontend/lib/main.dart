@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'pantallas/pantalla_login.dart';
 import 'servicios/api_servicio.dart';
+import 'tema.dart';
 
 // Da acceso al navegador desde fuera de los widgets. La usa el aviso de sesión
 // caducada para volver al login desde cualquier pantalla.
@@ -37,9 +38,7 @@ class AplicacionGiapp extends StatelessWidget {
       locale: const Locale('es', 'ES'),
       supportedLocales: const [Locale('es', 'ES')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
+      theme: temaGiapp(),
       home: const PantallaLogin(),
     );
   }

@@ -127,7 +127,6 @@ class CampoTexto extends StatelessWidget {
           labelText: etiqueta,
           helperText: ayuda,
           helperMaxLines: 2,
-          border: const OutlineInputBorder(),
           // Sin el contador «0/100» debajo del campo
           counterText: '',
         ),
@@ -196,7 +195,6 @@ class CampoFecha extends StatelessWidget {
             labelText: etiqueta,
             helperText: ayuda,
             helperMaxLines: 2,
-            border: const OutlineInputBorder(),
             suffixIcon: const Icon(Icons.calendar_today),
             errorText: errorServidor,
           ),

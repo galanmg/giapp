@@ -91,7 +91,9 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Crear cuenta')),
-      body: Center(
+      // Arriba, como los demás formularios: centrado dejaba un hueco encima
+      body: Align(
+        alignment: Alignment.topCenter,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(

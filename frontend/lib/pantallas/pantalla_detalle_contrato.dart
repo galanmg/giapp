@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../modelos/aparcamiento.dart';
+import '../modelos/cambio_plaza.dart';
 import '../modelos/contrato.dart';
 import '../modelos/plaza.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
 import 'comunes/estados.dart';
+import 'comunes/historico_plazas.dart';
 import 'comunes/mensajes.dart';
 import 'comunes/selector_plaza.dart';
 
 // Detalle de un contrato. Si está activo, se puede finalizar o rescindir
-// (RF-25) y cambiar de plaza (RF-24). Los errores del backend, como el 409 de
+// (RF-25) y cambiar de plaza (RF-24), con el histórico de plazas debajo de
+// los datos. Los errores del backend, como el 409 de
 // capacidad, se muestran en un diálogo para que se lean enteros.
 class PantallaDetalleContrato extends StatefulWidget {
   final Contrato contrato;
@@ -31,6 +34,11 @@ class _PantallaDetalleContratoState extends State<PantallaDetalleContrato> {
   // Se sustituye por la respuesta del backend tras cada acción
   late Contrato _contrato = widget.contrato;
   bool _ocupado = false;
+
+  // RF-24. Se vuelve a pedir tras cada acción, por si ha sido un cambio de plaza
+  late Future<List<CambioPlaza>> _cambios = api.obtenerCambiosPlaza(
+    widget.contrato.id,
+  );
 
   Future<void> _finalizar() async {
     final decision = await showDialog<(String, DateTime)>(
@@ -83,7 +91,10 @@ class _PantallaDetalleContratoState extends State<PantallaDetalleContrato> {
     try {
       final actualizado = await accion();
       if (!mounted) return;
-      setState(() => _contrato = actualizado);
+      setState(() {
+        _contrato = actualizado;
+        _cambios = api.obtenerCambiosPlaza(actualizado.id);
+      });
       mostrarAviso(context, exito);
     } catch (e) {
       if (mounted) {
@@ -146,6 +157,13 @@ class _PantallaDetalleContratoState extends State<PantallaDetalleContrato> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              Text(
+                'Histórico de plazas',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              HistoricoPlazas(cambios: _cambios),
               if (contrato.activo) ...[
                 const SizedBox(height: 24),
                 FilledButton.tonalIcon(
@@ -245,7 +263,6 @@ class _DialogoFinalizarState extends State<_DialogoFinalizar> {
             child: InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'Fecha de baja',
-                border: OutlineInputBorder(),
                 suffixIcon: Icon(Icons.calendar_today),
               ),
               child: Text(formatearFecha(_fechaFin)),

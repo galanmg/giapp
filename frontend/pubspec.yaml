@@ -91,3 +91,19 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+  # Tipografía de los wireframes (licencia SIL OFL 1.1, en assets/fuentes/OFL.txt)
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fuentes/Barlow-Regular.ttf
+        - asset: assets/fuentes/Barlow-Medium.ttf
+          weight: 500
+        - asset: assets/fuentes/Barlow-SemiBold.ttf
+          weight: 600
+    - family: BarlowSemiCondensed
+      fonts:
+        - asset: assets/fuentes/BarlowSemiCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fuentes/BarlowSemiCondensed-Bold.ttf
+          weight: 700

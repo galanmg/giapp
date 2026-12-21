@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../modelos/aparcamiento.dart';
+import '../modelos/cambio_plaza.dart';
 import '../modelos/contrato.dart';
 import '../modelos/planta.dart';
 import '../modelos/plaza.dart';
@@ -450,6 +451,14 @@ class ApiServicio {
     );
   }
 
+  // RF-24. Histórico de plazas de un contrato, del cambio más antiguo al último
+  Future<List<CambioPlaza>> obtenerCambiosPlaza(int contratoId) async {
+    final List<dynamic> lista = await _get(
+      '/api/contratos/$contratoId/cambios-plaza',
+    );
+    return lista.map((json) => CambioPlaza.desdeJson(json)).toList();
+  }
+
   // ---- Recibos (gestor) ----
 
   // RF-34. estado: PENDIENTE, IMPAGADO o PAGADO; null para todos.
@@ -510,6 +519,14 @@ class ApiServicio {
   Future<List<Contrato>> obtenerMisContratos() async {
     final List<dynamic> lista = await _get('/api/perfil/contratos');
     return lista.map((json) => Contrato.desdeJson(json)).toList();
+  }
+
+  // RF-24. Histórico de plazas de un contrato propio
+  Future<List<CambioPlaza>> obtenerMisCambiosPlaza(int contratoId) async {
+    final List<dynamic> lista = await _get(
+      '/api/perfil/contratos/$contratoId/cambios-plaza',
+    );
+    return lista.map((json) => CambioPlaza.desdeJson(json)).toList();
   }
 
   // RF-36

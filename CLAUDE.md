@@ -152,7 +152,7 @@ campos eléctricos a ninguna entidad.
 
 ## Modelo de datos
 
-Catorce entidades en el diseño. El diagrama está en
+Quince entidades en el diseño. El diagrama está en
 `docs/uml/diagrama-clases.puml`; los enumerados, en
 `docs/uml/diagrama-clases-enums.puml`.
 
@@ -166,6 +166,7 @@ Catorce entidades en el diseño. El diagrama está en
 | `Plaza` | Implementada | `capacidad` y `admiteCoche`; ver medias plazas |
 | `TarifaAlquiler` | Implementada | Por tipo de vehículo, con `vigenteDesde` |
 | `Contrato` | Implementada | El núcleo: cliente, plaza, vehículo, periodicidad |
+| `CambioPlaza` | Implementada | Histórico de plazas (RF-24): una fila por cambio, con la plaza anterior, la nueva y la fecha. No cuenta para la ocupación |
 | `Recibo` | Implementada | Sin los campos eléctricos del diagrama; con `formaPago` (RF-32) |
 | `Promocion` | Implementada | De un aparcamiento; código único en su aparcamiento, descuento y caducidad |
 | `RegistroAcceso` | Fuera de alcance | Ampliación opcional (QR) |
@@ -354,6 +355,15 @@ Credenciales de prueba (las crea `DataInitializer`): `gestor@giapp.com`,
 - Una sección con `Scaffold` propio y botón flotante se declara con
   `conBotonFlotante: true`, para que sus avisos no tapen el botón.
 - Las pantallas se prueban a 360 px de ancho, además de en escritorio.
+- El aspecto es el de los wireframes de la E2 (`docs/wireframes/estilos.css`) y
+  está entero en `lib/tema.dart`: la paleta en `ColoresGiapp`, Barlow para el
+  texto y Barlow Semi Condensed para títulos y botones (ficheros en
+  `assets/fuentes`, licencia OFL). **Ninguna pantalla escribe colores a mano**
+  (`Colors.green`, `Color(0x...)`): se usan `ColoresGiapp` o el tema.
+- Para revisar la interfaz: `flutter test test_capturas --update-goldens` desde
+  `frontend/` guarda cada pantalla en PNG (360 y 1280 px) en
+  `test_capturas/capturas/`, con respuestas grabadas de la API en
+  `test_capturas/datos/`. No corre en CI.
 
 ## Git e integración continua
 
@@ -397,8 +407,11 @@ Credenciales de prueba (las crea `DataInitializer`): `gestor@giapp.com`,
 ## Alcance comprometido
 
 Comprometido para la Entrega 4 (desarrollo principal completo, 16 de diciembre
-de 2026), y hecho salvo el histórico de plazas del RF-24. La Entrega 5 es la
-final: últimos retoques, manuales y despliegue en Android.
+de 2026), y hecho salvo el histórico de plazas del RF-24, que se hace en la
+Entrega 5. La Entrega 5 es la final (plazo: 15 de enero de 2027): el histórico
+del RF-24, una interfaz más cuidada sobre la paleta de los wireframes, el
+despliegue en producción (API y MySQL en Railway, Flutter web en GitHub Pages
+y el APK conectado a esa API) y los manuales. Nada de funciones nuevas.
 
 1. Autenticación con JWT y dos roles, con los endpoints protegidos.
 2. Inventario: aparcamientos, plantas y plazas con capacidad en medias plazas,

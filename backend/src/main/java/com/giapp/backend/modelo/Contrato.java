@@ -69,6 +69,15 @@ public class Contrato {
         return vehiculo.getTipo().getMediasPlazas();
     }
 
+    // RF-24: mueve el contrato a otra plaza y devuelve el registro del cambio, para
+    // guardarlo en el histórico. Si la capacidad lo permite lo decide antes el servicio.
+    public CambioPlaza cambiarPlaza(Plaza nueva, LocalDate fecha) {
+        CambioPlaza cambio = new CambioPlaza(this, plaza, nueva, fecha);
+        this.plaza = nueva;
+
+        return cambio;
+    }
+
     // Se calcula, no se guarda: fechaInicio es la entrada real del cliente
     public LocalDate inicioFacturacion() {
         return CalculadoraPeriodos.inicioFacturacion(fechaInicio);

@@ -1,5 +1,6 @@
 package com.giapp.backend.controlador;
 
+import com.giapp.backend.dto.CambioPlazaRespuesta;
 import com.giapp.backend.dto.ContratoFinalizarPeticion;
 import com.giapp.backend.dto.ContratoPeticion;
 import com.giapp.backend.dto.ContratoPlazaPeticion;
@@ -46,6 +47,12 @@ public class ContratoControlador {
     @GetMapping("/{id}")
     public ContratoRespuesta buscarPorId(@PathVariable Long id) {
         return contratoServicio.buscarPorId(id);
+    }
+
+    // RF-24: el histórico de plazas del contrato
+    @GetMapping("/{id}/cambios-plaza")
+    public List<CambioPlazaRespuesta> listarCambiosPlaza(@PathVariable Long id) {
+        return contratoServicio.listarCambiosPlaza(id);
     }
 
     @PatchMapping("/{id}/finalizar")
