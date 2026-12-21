@@ -106,13 +106,14 @@ docker compose logs mysql
 Cuando aparezca `ready for connections`, arranca la aplicación:
 
 ```
-mvnw spring-boot:run
+.\mvnw spring-boot:run
 ```
 
 La API queda disponible en `http://localhost:8080` y su documentación, en
 Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
-Con la API arrancada, lanza el cliente Flutter en el navegador:
+Con la API arrancada, abre otra terminal en la raíz del repositorio y lanza el
+cliente Flutter en el navegador:
 
 ```
 cd frontend
@@ -152,7 +153,7 @@ clientes con sus contratos y recibos. Los tres usuarios tienen la contraseña
 
 ## Pruebas e integración continua
 
-- Backend: `mvnw test` desde `backend/`, con MySQL arrancado.
+- Backend: `.\mvnw test` desde `backend/`, con MySQL arrancado.
 - Frontend: `flutter analyze` y `flutter test` desde `frontend/`.
 
 Las pruebas del backend que arrancan Spring usan su propia base de datos,
