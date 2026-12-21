@@ -208,7 +208,6 @@ class _PantallaContratosState extends State<PantallaContratos> {
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Cliente',
-                  border: OutlineInputBorder(),
                   isDense: true,
                 ),
                 items: [

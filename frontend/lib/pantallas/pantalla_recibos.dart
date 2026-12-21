@@ -4,6 +4,7 @@ import '../modelos/aparcamiento.dart';
 import '../modelos/recibo.dart';
 import '../servicios/api_servicio.dart';
 import '../servicios/formato.dart';
+import '../tema.dart';
 import 'comunes/estados.dart';
 import 'comunes/mensajes.dart';
 import 'comunes/tarjeta_recibo.dart';
@@ -244,13 +245,12 @@ class _PantallaRecibosState extends State<PantallaRecibos> {
               cifras = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    formatearImporte(ingresos.total),
-                    style: textos.headlineMedium,
-                  ),
+                  Text(formatearImporte(ingresos.total), style: estiloCifra),
+                  const SizedBox(height: 4),
                   Text(
                     '${ingresos.numeroRecibos} '
                     '${ingresos.numeroRecibos == 1 ? 'recibo cobrado' : 'recibos cobrados'}',
+                    style: const TextStyle(color: ColoresGiapp.gris),
                   ),
                 ],
               );
@@ -418,7 +418,6 @@ class _DialogoPagoState extends State<_DialogoPago> {
             child: InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'Fecha de pago',
-                border: OutlineInputBorder(),
                 suffixIcon: Icon(Icons.calendar_today),
               ),
               child: Text(formatearFecha(_fechaPago)),

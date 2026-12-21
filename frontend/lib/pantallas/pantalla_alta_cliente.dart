@@ -93,7 +93,9 @@ class _PantallaAltaClienteState extends State<PantallaAltaCliente> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo cliente')),
-      body: Center(
+      // Arriba, como el alta de contrato: centrado dejaba un hueco encima
+      body: Align(
+        alignment: Alignment.topCenter,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(

@@ -263,7 +263,6 @@ class _DialogoFinalizarState extends State<_DialogoFinalizar> {
             child: InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'Fecha de baja',
-                border: OutlineInputBorder(),
                 suffixIcon: Icon(Icons.calendar_today),
               ),
               child: Text(formatearFecha(_fechaFin)),

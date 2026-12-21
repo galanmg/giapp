@@ -25,10 +25,7 @@ class SelectorPlaza extends StatelessWidget {
     return DropdownButtonFormField<int>(
       initialValue: valor,
       isExpanded: true,
-      decoration: InputDecoration(
-        labelText: etiqueta,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: InputDecoration(labelText: etiqueta),
       validator: (id) => id == null ? 'Hay que indicar la plaza' : null,
       onChanged: alCambiar,
       items: [

@@ -203,7 +203,10 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
   }
 
   Widget _formularioContrato(List<Usuario> clientes, List<Plaza> plazas) {
-    return Center(
+    // Arriba, no centrado en vertical: centrado dejaba un hueco grande sobre
+    // el primer campo
+    return Align(
+      alignment: Alignment.topCenter,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
@@ -217,10 +220,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
                 DropdownButtonFormField<int>(
                   initialValue: _clienteId,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Cliente',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: const InputDecoration(labelText: 'Cliente'),
                   validator: (id) =>
                       id == null ? 'Hay que indicar el titular' : null,
                   onChanged: _elegirCliente,
@@ -256,7 +256,6 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
                   child: InputDecorator(
                     decoration: InputDecoration(
                       labelText: 'Fecha de entrada',
-                      border: const OutlineInputBorder(),
                       suffixIcon: const Icon(Icons.calendar_today),
                       errorText: _erroresServidor['fechaInicio'],
                     ),
@@ -268,7 +267,6 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
                   initialValue: _periodicidad,
                   decoration: const InputDecoration(
                     labelText: 'Periodicidad de pago',
-                    border: OutlineInputBorder(),
                   ),
                   onChanged: (valor) =>
                       setState(() => _periodicidad = valor ?? 'MENSUAL'),
@@ -359,10 +357,7 @@ class _PantallaNuevoContratoState extends State<PantallaNuevoContrato> {
           key: ValueKey(_clienteId),
           initialValue: _vehiculoId,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Vehículo',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Vehículo'),
           validator: (id) => id == null ? 'Hay que indicar el vehículo' : null,
           onChanged: (id) => setState(() => _vehiculoId = id),
           items: [
@@ -404,7 +399,6 @@ class _CampoDesactivado extends StatelessWidget {
     return InputDecorator(
       decoration: InputDecoration(
         labelText: etiqueta,
-        border: const OutlineInputBorder(),
         enabled: false,
         suffixIcon: alReintentar == null
             ? null

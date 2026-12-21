@@ -511,11 +511,14 @@ class _PantallaAparcamientoState extends State<PantallaAparcamiento> {
             ? Icons.directions_car
             : Icons.two_wheeler,
       ),
-      title: Text(
-        '${_textoTipo(tarifa.tipoVehiculo)} · '
-        '${formatearImporte(tarifa.precioMensual)} al mes',
+      // Precio y fecha en dos líneas: en una no cabían a 360 px, al lado de
+      // la etiqueta
+      isThreeLine: true,
+      title: Text(_textoTipo(tarifa.tipoVehiculo)),
+      subtitle: Text(
+        '${formatearImporte(tarifa.precioMensual)} al mes\n'
+        'Desde el ${formatearFecha(tarifa.vigenteDesde)}',
       ),
-      subtitle: Text('Desde el ${formatearFecha(tarifa.vigenteDesde)}'),
       trailing: EtiquetaEstado(texto: texto, color: color),
     );
   }

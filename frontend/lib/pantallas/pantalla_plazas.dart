@@ -244,6 +244,9 @@ class _PantallaPlazasState extends State<PantallaPlazas> {
                 final plazas = snapshot.data ?? [];
 
                 return Column(
+                  // Los filtros, a la izquierda: centrados quedaban sueltos en
+                  // escritorio
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _chipsFiltro(plazas),
                     Expanded(

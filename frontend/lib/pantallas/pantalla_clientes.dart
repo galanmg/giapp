@@ -152,7 +152,6 @@ class _PantallaClientesState extends State<PantallaClientes> {
               decoration: InputDecoration(
                 hintText: 'Buscar por nombre, apellidos o email',
                 prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
                 isDense: true,
                 suffixIcon: IconButton(
                   onPressed: _recargar,

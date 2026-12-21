@@ -32,6 +32,16 @@ abstract final class ColoresGiapp {
 const fuenteTexto = 'Barlow';
 const fuenteTitulos = 'BarlowSemiCondensed';
 
+// La cifra grande de las métricas de los wireframes (.metrica .cifra): los
+// ingresos del gestor
+const estiloCifra = TextStyle(
+  fontFamily: fuenteTitulos,
+  fontWeight: FontWeight.w600,
+  fontSize: 38,
+  height: 1.05,
+  color: ColoresGiapp.tinta,
+);
+
 const _radioTarjeta = BorderRadius.all(Radius.circular(6));
 const _radioControl = BorderRadius.all(Radius.circular(4));
 
@@ -170,6 +180,20 @@ ThemeData temaGiapp() {
       focusedBorder: OutlineInputBorder(
         borderRadius: _radioControl,
         borderSide: BorderSide(color: ColoresGiapp.azul, width: 2),
+      ),
+      // Desactivado (por ejemplo, «Elige antes el cliente»): mismo borde
+      // sobre el fondo papel, para que se note que aún no se puede usar
+      disabledBorder: OutlineInputBorder(
+        borderRadius: _radioControl,
+        borderSide: BorderSide(color: ColoresGiapp.borde),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: _radioControl,
+        borderSide: BorderSide(color: ColoresGiapp.mal),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: _radioControl,
+        borderSide: BorderSide(color: ColoresGiapp.mal, width: 2),
       ),
       helperStyle: TextStyle(color: ColoresGiapp.gris),
     ),
