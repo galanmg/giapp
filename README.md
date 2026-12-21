@@ -169,6 +169,30 @@ GRANT ALL PRIVILEGES ON giapp_test.* TO '<MYSQL_USER>'@'%';
 Sin ella, las pruebas que usan la base de datos fallan al arrancar. En GitHub
 Actions no hace falta: el MySQL del workflow ya la crea.
 
+### Colección de Postman
+
+[`docs/postman/`](docs/postman) tiene la colección de pruebas de la API (33
+peticiones y 96 comprobaciones) y dos entornos, local y producción:
+
+1. En Postman, *Import* y se arrastran los tres ficheros.
+2. Se elige el entorno «GIAPP local» o «GIAPP producción» (arriba a la derecha).
+3. En la colección, *Run* → *Run GIAPP · API*.
+
+Recorre el acceso, las consultas del cliente y del gestor, las reglas de
+negocio (plaza completa, datos no válidos), un ciclo completo de alta, cambio y
+baja, y la seguridad (401 y 403). No deja rastro: los identificadores los toma
+de las respuestas y lo único que crea lo borra al final. También se puede
+lanzar sin instalar Postman, con Docker, desde `docs/postman/`:
+
+```bash
+docker run --rm -v "$(pwd):/etc/newman" postman/newman:6-alpine \
+  run giapp.postman_collection.json -e giapp-local.postman_environment.json
+```
+
+Con la API en local, en ese caso, `baseUrl` tiene que ser
+`http://host.docker.internal:8080`, porque `localhost` dentro del contenedor no
+es el ordenador.
+
 Cada push a GitHub lanza el workflow de la carpeta que ha cambiado: el del
 backend compila y pasa las pruebas contra un MySQL de servicio, y el del
 frontend pasa el análisis y las pruebas de Flutter.

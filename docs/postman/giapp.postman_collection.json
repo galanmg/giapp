@@ -1,0 +1,916 @@
+{
+  "info": {
+    "name": "GIAPP · API",
+    "description": "Pruebas de la API de GIAPP. Se ejecuta entera con el Collection Runner, en orden, contra el entorno «GIAPP local» o «GIAPP producción».\n\nNo deja rastro: los identificadores salen de las respuestas, y lo único que crea (una promoción) lo borra al final de su carpeta. Las peticiones que deben fallar comprueban el código y el mensaje de error.\n\nCuentas de prueba (las del README): gestor@giapp.com, miguel@giapp.com y laura@giapp.com, con la contraseña giapp1234.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "emailGestor", "value": "gestor@giapp.com" },
+    { "key": "emailCliente", "value": "miguel@giapp.com" },
+    { "key": "password", "value": "giapp1234" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Todas las respuestas de la API son JSON, también los errores (salvo 204)",
+          "if (pm.response.code !== 204) {",
+          "    pm.test('La respuesta es JSON', () => pm.response.to.have.jsonBody());",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Acceso",
+      "item": [
+        {
+          "name": "Login del gestor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test('Devuelve un token y el rol GESTOR', () => {",
+                  "    pm.expect(cuerpo.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(cuerpo.rol).to.eql('GESTOR');",
+                  "});",
+                  "pm.collectionVariables.set('tokenGestor', cuerpo.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailGestor}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login del cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test('Devuelve un token y el rol CLIENTE', () => {",
+                  "    pm.expect(cuerpo.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(cuerpo.rol).to.eql('CLIENTE');",
+                  "});",
+                  "pm.collectionVariables.set('tokenCliente', cuerpo.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailCliente}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login con contraseña incorrecta (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('No da token y explica el error', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.token).to.be.undefined;",
+                  "    pm.expect(cuerpo.mensaje).to.eql('Email o contraseña incorrectos');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailGestor}}\",\n  \"password\": \"no-es-la-buena\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Registro con datos no válidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Señala cada campo con su mensaje', () => {",
+                  "    const campos = pm.response.json().errores.map(e => e.campo);",
+                  "    pm.expect(campos).to.include.members(['nombre', 'email', 'password']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"apellidos\": \"Prueba\",\n  \"email\": \"no-es-un-email\",\n  \"password\": \"corta\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/registro"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · Cliente",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{tokenCliente}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Mi perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const perfil = pm.response.json();",
+                  "pm.test('Es el cliente que ha entrado', () => {",
+                  "    pm.expect(perfil.email).to.eql(pm.collectionVariables.get('emailCliente'));",
+                  "    pm.expect(perfil.rol).to.eql('CLIENTE');",
+                  "});",
+                  "pm.collectionVariables.set('clienteId', perfil.id);",
+                  "pm.collectionVariables.set('nombreCliente', `${perfil.nombre} ${perfil.apellidos}`);"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/perfil" }
+        },
+        {
+          "name": "Mis vehículos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const vehiculos = pm.response.json();",
+                  "pm.test('Todos son suyos', () => {",
+                  "    vehiculos.forEach(v => pm.expect(v.propietario).to.eql(pm.collectionVariables.get('nombreCliente')));",
+                  "});",
+                  "// Para la regla de capacidad (carpeta 4)",
+                  "const coche = vehiculos.find(v => v.tipo === 'COCHE');",
+                  "pm.collectionVariables.set('cocheClienteId', coche ? coche.id : '');"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/perfil/vehiculos" }
+        },
+        {
+          "name": "Mis contratos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const contratos = pm.response.json();",
+                  "pm.test('Todos son suyos', () => {",
+                  "    pm.expect(contratos).to.not.be.empty;",
+                  "    contratos.forEach(c => pm.expect(c.titular).to.eql(pm.collectionVariables.get('nombreCliente')));",
+                  "});",
+                  "pm.collectionVariables.set('miContratoId', contratos[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/perfil/contratos" }
+        },
+        {
+          "name": "Histórico de plazas de mi contrato (RF-24)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/perfil/contratos/{{miContratoId}}/cambios-plaza" }
+        },
+        {
+          "name": "Mis recibos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos son suyos', () => {",
+                  "    pm.response.json().forEach(r => pm.expect(r.titular).to.eql(pm.collectionVariables.get('nombreCliente')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/perfil/recibos" }
+        }
+      ]
+    },
+    {
+      "name": "3 · Gestor: consultas",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{tokenGestor}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Mis aparcamientos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "pm.test('Tiene al menos un aparcamiento', () => pm.expect(lista).to.be.an('array').that.is.not.empty);",
+                  "pm.collectionVariables.set('aparcamientoId', lista[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/aparcamientos" }
+        },
+        {
+          "name": "Plantas del aparcamiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "pm.test('Cada planta tiene identificador y nivel', () => {",
+                  "    pm.expect(lista).to.not.be.empty;",
+                  "    lista.forEach(p => pm.expect(p).to.include.keys('identificador', 'nivel'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/plantas?aparcamientoId={{aparcamientoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "plantas"],
+              "query": [{ "key": "aparcamientoId", "value": "{{aparcamientoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Plazas con su ocupación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const plazas = pm.response.json();",
+                  "pm.test('La ocupación nunca pasa de la capacidad', () => {",
+                  "    plazas.forEach(p => pm.expect(p.mediasOcupadas).to.be.at.most(p.capacidad));",
+                  "});",
+                  "pm.test('La situación cuadra con las medias ocupadas', () => {",
+                  "    plazas.forEach(p => {",
+                  "        const esperada = p.mediasOcupadas === 0 ? 'LIBRE'",
+                  "            : p.mediasOcupadas === p.capacidad ? 'COMPLETA' : 'PARCIAL';",
+                  "        if (p.estado === 'DISPONIBLE') pm.expect(p.situacion).to.eql(esperada);",
+                  "    });",
+                  "});",
+                  "// Para la regla de capacidad: una plaza completa, si la hay",
+                  "const completa = plazas.find(p => p.situacion === 'COMPLETA');",
+                  "pm.collectionVariables.set('plazaCompletaId', completa ? completa.id : '');",
+                  "pm.collectionVariables.set('plazaCompletaNumero', completa ? completa.numero : '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/plazas?aparcamientoId={{aparcamientoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "plazas"],
+              "query": [{ "key": "aparcamientoId", "value": "{{aparcamientoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Clientes del aparcamiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const clientes = pm.response.json();",
+                  "pm.test('Todos son clientes y ninguno lleva la contraseña', () => {",
+                  "    clientes.forEach(c => {",
+                  "        pm.expect(c.rol).to.eql('CLIENTE');",
+                  "        pm.expect(c).to.not.have.any.keys('password', 'contrasena');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes?aparcamientoId={{aparcamientoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "clientes"],
+              "query": [{ "key": "aparcamientoId", "value": "{{aparcamientoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Contratos del aparcamiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const contratos = pm.response.json();",
+                  "pm.test('Hay contratos y cada uno tiene titular, plaza y estado', () => {",
+                  "    pm.expect(contratos).to.not.be.empty;",
+                  "    contratos.forEach(c => pm.expect(c).to.include.keys('titular', 'plaza', 'estado'));",
+                  "});",
+                  "pm.collectionVariables.set('contratoId', contratos[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/contratos?aparcamientoId={{aparcamientoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contratos"],
+              "query": [{ "key": "aparcamientoId", "value": "{{aparcamientoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Detalle de un contrato",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Es el contrato pedido', () => {",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('contratoId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/contratos/{{contratoId}}" }
+        },
+        {
+          "name": "Histórico de plazas de un contrato (RF-24)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Es una lista de cambios con plaza anterior y nueva', () => {",
+                  "    const cambios = pm.response.json();",
+                  "    pm.expect(cambios).to.be.an('array');",
+                  "    cambios.forEach(c => pm.expect(c).to.include.keys('fecha', 'plazaAnterior', 'plazaNueva'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/contratos/{{contratoId}}/cambios-plaza" }
+        },
+        {
+          "name": "Recibos del aparcamiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Los pagados tienen fecha y forma de pago; los demás, no', () => {",
+                  "    pm.response.json().forEach(r => {",
+                  "        if (r.estado === 'PAGADO') {",
+                  "            pm.expect(r.fechaPago).to.not.be.null;",
+                  "            pm.expect(r.formaPago).to.not.be.null;",
+                  "        } else {",
+                  "            pm.expect(r.fechaPago).to.be.null;",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/recibos?aparcamientoId={{aparcamientoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recibos"],
+              "query": [{ "key": "aparcamientoId", "value": "{{aparcamientoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Ingresos de un periodo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Total y número de recibos, sin negativos', () => {",
+                  "    const ingresos = pm.response.json();",
+                  "    pm.expect(ingresos.total).to.be.at.least(0);",
+                  "    pm.expect(ingresos.numeroRecibos).to.be.at.least(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/recibos/ingresos?desde=2026-01-01&hasta=2026-12-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recibos", "ingresos"],
+              "query": [
+                { "key": "desde", "value": "2026-01-01" },
+                { "key": "hasta", "value": "2026-12-31" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tarifa vigente de coche",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Es de coche y tiene precio', () => {",
+                  "    const tarifa = pm.response.json();",
+                  "    pm.expect(tarifa.tipoVehiculo).to.eql('COCHE');",
+                  "    pm.expect(tarifa.precioMensual).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tarifas/vigente?aparcamientoId={{aparcamientoId}}&tipoVehiculo=COCHE",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tarifas", "vigente"],
+              "query": [
+                { "key": "aparcamientoId", "value": "{{aparcamientoId}}" },
+                { "key": "tipoVehiculo", "value": "COCHE" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Contrato que no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Explica qué no existe', () => {",
+                  "    pm.expect(pm.response.json().mensaje).to.eql('No existe el contrato con id 999999');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/contratos/999999" }
+        }
+      ]
+    },
+    {
+      "name": "4 · Gestor: reglas de negocio",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{tokenGestor}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Coche en una plaza completa (409)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Hace falta una plaza completa (la busca «Plazas con su ocupación») y un",
+                  "// coche del cliente (lo busca «Mis vehículos»)",
+                  "if (!pm.collectionVariables.get('plazaCompletaId') || !pm.collectionVariables.get('cocheClienteId')) {",
+                  "    console.log('No hay plaza completa o coche del cliente: se salta esta prueba');",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "// La API espera solo la fecha (AAAA-MM-DD)",
+                  "pm.collectionVariables.set('hoy', new Date().toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Dice que la plaza no admite el vehículo', () => {",
+                  "    const numero = pm.collectionVariables.get('plazaCompletaNumero');",
+                  "    pm.expect(pm.response.json().mensaje).to.include(`La plaza ${numero} no admite este vehículo`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"{{hoy}}\",\n  \"periodicidad\": \"MENSUAL\",\n  \"titularId\": {{clienteId}},\n  \"plazaId\": {{plazaCompletaId}},\n  \"vehiculoId\": {{cocheClienteId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/contratos"
+          }
+        },
+        {
+          "name": "Plaza con capacidad no válida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Señala la capacidad', () => {",
+                  "    const error = pm.response.json().errores.find(e => e.campo === 'capacidad');",
+                  "    pm.expect(error.mensaje).to.eql('La capacidad máxima es 4 medias plazas');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero\": \"NO-VALE\",\n  \"capacidad\": 5,\n  \"admiteCoche\": true,\n  \"plantaId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/plazas"
+          }
+        },
+        {
+          "name": "Promoción ya caducada (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Señala la fecha de caducidad', () => {",
+                  "    const error = pm.response.json().errores.find(e => e.campo === 'fechaCaducidad');",
+                  "    pm.expect(error.mensaje).to.eql('La fecha de caducidad no puede ser anterior a hoy');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"CADUCADA\",\n  \"porcentajeDescuento\": 10,\n  \"fechaCaducidad\": \"2020-01-01\",\n  \"aparcamientoId\": {{aparcamientoId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/promociones"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · Gestor: alta, cambio y baja de una promoción",
+      "description": "Ciclo completo de escritura. La promoción se crea con un código único y se borra al final, así que no deja rastro.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{tokenGestor}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Crear la promoción (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Código único en cada ejecución (como mucho 20 caracteres)",
+                  "pm.collectionVariables.set('codigoPromocion', 'POSTMAN' + Date.now().toString().slice(-8));",
+                  "// Caduca dentro de un año",
+                  "const fecha = new Date();",
+                  "fecha.setFullYear(fecha.getFullYear() + 1);",
+                  "pm.collectionVariables.set('caducidadPromocion', fecha.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const promocion = pm.response.json();",
+                  "pm.test('Nace activa, con el código y el descuento enviados', () => {",
+                  "    pm.expect(promocion.activa).to.be.true;",
+                  "    pm.expect(promocion.codigo).to.eql(pm.collectionVariables.get('codigoPromocion'));",
+                  "    pm.expect(promocion.porcentajeDescuento).to.eql(10);",
+                  "});",
+                  "pm.collectionVariables.set('promocionId', promocion.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoPromocion}}\",\n  \"porcentajeDescuento\": 10,\n  \"fechaCaducidad\": \"{{caducidadPromocion}}\",\n  \"aparcamientoId\": {{aparcamientoId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/promociones"
+          }
+        },
+        {
+          "name": "Cambiar el descuento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('El descuento pasa a 15 %', () => pm.expect(pm.response.json().porcentajeDescuento).to.eql(15));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoPromocion}}\",\n  \"porcentajeDescuento\": 15,\n  \"fechaCaducidad\": \"{{caducidadPromocion}}\",\n  \"aparcamientoId\": {{aparcamientoId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/promociones/{{promocionId}}"
+          }
+        },
+        {
+          "name": "Desactivarla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Queda inactiva', () => pm.expect(pm.response.json().activa).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/promociones/{{promocionId}}/desactivar" }
+        },
+        {
+          "name": "Borrarla (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/promociones/{{promocionId}}" }
+        },
+        {
+          "name": "Ya no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/promociones/{{promocionId}}" }
+        }
+      ]
+    },
+    {
+      "name": "6 · Seguridad",
+      "item": [
+        {
+          "name": "Sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Pide autenticarse', () => pm.expect(pm.response.json().mensaje).to.eql('Hace falta autenticarse'));"
+                ]
+              }
+            }
+          ],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/aparcamientos" }
+        },
+        {
+          "name": "Token inventado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "esto.no.es-un-token", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/perfil"
+          }
+        },
+        {
+          "name": "Cliente en una ruta de gestor (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('No tiene permiso', () => {",
+                  "    pm.expect(pm.response.json().mensaje).to.eql('No tienes permiso para realizar esta operación');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{tokenCliente}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/aparcamientos"
+          }
+        },
+        {
+          "name": "Contratos de otro cliente, vistos por el gestor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "// Un contrato que no sea del cliente que ha entrado, para la prueba siguiente",
+                  "const ajeno = pm.response.json().find(c => c.titular !== pm.collectionVariables.get('nombreCliente'));",
+                  "pm.test('Hay un contrato de otro cliente', () => pm.expect(ajeno).to.not.be.undefined);",
+                  "pm.collectionVariables.set('contratoAjenoId', ajeno ? ajeno.id : '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{tokenGestor}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/contratos?aparcamientoId={{aparcamientoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contratos"],
+              "query": [{ "key": "aparcamientoId", "value": "{{aparcamientoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Cliente pidiendo el histórico de un contrato ajeno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Dice que el contrato no es suyo', () => {",
+                  "    const id = pm.collectionVariables.get('contratoAjenoId');",
+                  "    pm.expect(pm.response.json().mensaje).to.eql(`El contrato ${id} no es tuyo`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{tokenCliente}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/perfil/contratos/{{contratoAjenoId}}/cambios-plaza"
+          }
+        }
+      ]
+    }
+  ]
+}
