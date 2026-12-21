@@ -101,6 +101,12 @@ class Contrato {
   - estado : EstadoContrato
   + ocupacion() : int
   + inicioFacturacion() : LocalDate
+  + cambiarPlaza(nueva : Plaza, fecha : LocalDate) : CambioPlaza
+}
+
+class CambioPlaza {
+  - id : Long
+  - fecha : LocalDate
 }
 
 class Recibo {
@@ -146,6 +152,9 @@ Contrato "0..*" -- "0..1" Enchufe : usa >
 Contrato "0..*" -- "0..1" Promocion
 Contrato "1" *-- "0..*" Recibo
 Contrato "1" -- "0..*" RegistroAcceso
+Contrato "1" *-- "0..*" CambioPlaza : historico >
+CambioPlaza "0..*" -- "1" Plaza : anterior >
+CambioPlaza "0..*" -- "1" Plaza : nueva >
 
 legend bottom
   En gris: modulo de suministro electrico (ampliacion opcional)
